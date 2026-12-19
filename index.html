@@ -701,6 +701,154 @@
             }
         }
 
+
+        /* スマートフォン表示の追加調整：問題とアイテムを見切れさせない */
+        @media (max-width: 700px) {
+            /* 上部ステータスは横スクロールにして高さを節約 */
+            #app-frame > header {
+                position: relative;
+                top: auto;
+                align-items: center;
+                gap: 4px;
+                padding: 5px 7px;
+            }
+            #app-frame > header > div:last-child {
+                display: flex;
+                flex: 1 1 100%;
+                flex-wrap: nowrap;
+                justify-content: flex-start;
+                overflow-x: auto;
+                overflow-y: hidden;
+                white-space: nowrap;
+                max-width: 100%;
+                padding-bottom: 3px;
+                -webkit-overflow-scrolling: touch;
+            }
+            #app-frame > header > div:last-child > div:first-child {
+                flex: 0 0 auto;
+                flex-wrap: nowrap;
+            }
+            #app-frame > header > div:last-child > button,
+            #app-frame > header > div:last-child > div:not(:first-child) {
+                flex: 0 0 auto;
+            }
+
+            /* 計算問題を最優先で表示。余分な余白を減らす */
+            #calc-pane {
+                padding: 7px 8px !important;
+                gap: 5px !important;
+                justify-content: flex-start;
+                overflow: visible;
+            }
+            #calc-pane > div:first-child {
+                width: 100%;
+            }
+            #calc-pane > div:first-child > div:first-child {
+                margin-bottom: 3px !important;
+            }
+            #calc-pane > div:first-child > div:nth-child(2) {
+                padding: 5px 7px !important;
+                gap: clamp(5px, 2vw, 10px) !important;
+                border-width: 3px !important;
+            }
+            #num-a, #num-b {
+                font-size: clamp(1.8rem, 8vw, 2.6rem) !important;
+                line-height: 1.1;
+            }
+            #calc-pane > div:first-child > div:nth-child(2) > span:nth-child(2),
+            #calc-pane > div:first-child > div:nth-child(2) > span:nth-child(4) {
+                font-size: clamp(1.5rem, 7vw, 2.2rem) !important;
+            }
+            #answer-box {
+                min-width: 2.8rem !important;
+                width: 2.8rem;
+                height: 2.8rem !important;
+                font-size: 1.9rem !important;
+                border-width: 3px !important;
+                border-radius: 12px !important;
+            }
+            #feedback-msg {
+                height: auto !important;
+                min-height: 1.25rem;
+                margin-top: 2px !important;
+                font-size: 12px !important;
+            }
+
+            /* 数字パネルを小さくし、問題の下に必ず収める */
+            #calc-pane > div:nth-child(2) {
+                width: 100%;
+            }
+            #calc-pane .grid.grid-cols-5 {
+                width: 100%;
+                max-width: 360px;
+                gap: 5px !important;
+            }
+            #calc-pane .num-btn {
+                aspect-ratio: auto !important;
+                min-height: 38px !important;
+                height: clamp(38px, 10vw, 48px);
+                padding: 2px !important;
+                font-size: clamp(18px, 5vw, 24px) !important;
+                border-radius: 10px !important;
+                border-width: 1.5px !important;
+                box-shadow: 0 2px 0 #7dd3fc !important;
+            }
+
+            /* アイテム欄はラベル・ボタンを折り返して全件表示 */
+            #farm-pane > section:not(#farm-container) {
+                width: 100%;
+                min-width: 0;
+                overflow: visible;
+                padding: 6px !important;
+            }
+            #items-bar,
+            #items-bar > div {
+                width: 100%;
+                min-width: 0;
+                flex-wrap: wrap !important;
+                align-items: flex-start !important;
+                overflow: visible;
+                gap: 4px !important;
+            }
+            #items-bar > div > span {
+                white-space: normal !important;
+                max-width: 100%;
+                font-size: 9px !important;
+            }
+            #items-bar > div > div:nth-child(2) {
+                display: none;
+            }
+            #items-bar > div > div:last-child {
+                flex: 1 1 100%;
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px !important;
+            }
+            #items-bar button {
+                min-height: 30px;
+                padding: 3px 5px !important;
+                border-radius: 8px !important;
+                gap: 3px !important;
+            }
+            #items-bar button > span:first-child {
+                font-size: 12px !important;
+            }
+            #items-bar button > span:last-child {
+                font-size: 9px !important;
+            }
+            #items-bar button > span:nth-child(2) {
+                display: inline !important;
+                font-size: 9px !important;
+                max-width: 5em;
+            }
+
+            #farm-container {
+                height: clamp(230px, 38vh, 360px) !important;
+                min-height: 230px !important;
+            }
+        }
+
     </style>
 </head>
 <body class="bg-slate-800 h-screen w-screen flex items-center justify-center p-1 sm:p-2 overflow-hidden">
