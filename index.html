@@ -1,0 +1,3455 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>たまごぼくじょう</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='26' r='17' fill='%23fde047' stroke='%23ca8a04' stroke-width='2.5'/%3E%3Ccircle cx='26' cy='23' r='2.5' fill='%231e293b'/%3E%3Ccircle cx='38' cy='23' r='2.5' fill='%231e293b'/%3E%3Cpolygon points='28,28 36,28 32,33' fill='%23fb923c' stroke='%23c2410c' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M12 36 L20 31 L26 38 L32 30 L38 38 L44 31 L52 36 C52 52 44 60 32 60 C20 60 12 52 12 36 Z' fill='%23fffbeb' stroke='%23d97706' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- html2canvas（ごうかくしょうのスクショ保存用） -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Google Fonts: Zen Maru Gothic for friendly Japanese rounded typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 長押し・ダブルタップ時のコンテキストメニュー・テキスト選択・ズームを防止 */
+        html, body, *, button, img, svg {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            overflow: hidden;
+            height: 100%;
+            width: 100%;
+        }
+
+        /* ぽよんとしたボタンの押し心地 */
+        .pop-btn {
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .pop-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2) !important;
+        }
+
+        /* たまごのアニメーション */
+        @keyframes wobble {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-8deg) scale(1.05); }
+            75% { transform: rotate(8deg) scale(1.05); }
+        }
+        .egg-wobble {
+            animation: wobble 0.6s ease-in-out infinite;
+        }
+
+        @keyframes eggPop {
+            0% { transform: scale(0.3); opacity: 0; }
+            70% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .egg-pop {
+            animation: eggPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-40px) scale(1.2); opacity: 0; }
+        }
+        .float-up {
+            animation: floatUp 1s ease-out forwards;
+        }
+
+        @keyframes bounceSoft {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .bounce-soft {
+            animation: bounceSoft 2s ease-in-out infinite;
+        }
+
+        /* 選択中のたまごの光る演出 */
+        .egg-selected {
+            filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.95));
+            transform: translateY(-10px) scale(1.12);
+            z-index: 10;
+        }
+
+        /* 牧場の生き物 */
+        .creature-sprite {
+            position: absolute;
+            transition: left 2.5s ease-in-out, top 2.5s ease-in-out, transform 0.3s;
+            cursor: grab;
+            touch-action: none;
+            will-change: left, top;
+            filter: drop-shadow(0 4px 4px rgba(0,0,0,0.18));
+        }
+        .creature-sprite:hover {
+            transform: scale(1.25) !important;
+        }
+        .creature-sprite.dragging {
+            transition: none !important;
+            cursor: grabbing;
+            z-index: 40;
+            filter: drop-shadow(0 10px 8px rgba(0,0,0,0.28));
+        }
+
+        /* 落とし穴に落ちるアニメーション */
+        @keyframes fallIntoHole {
+            0% { transform: scale(1) rotate(0deg) translateY(0); opacity: 1; }
+            25% { transform: scale(1.08) rotate(-14deg) translateY(-10px); opacity: 1; }
+            55% { transform: scale(0.72) rotate(160deg) translateY(18px); opacity: 0.95; }
+            100% { transform: scale(0.05) rotate(480deg) translateY(44px); opacity: 0; }
+        }
+        .fall-into-hole {
+            animation: fallIntoHole 1.15s ease-in forwards !important;
+            pointer-events: none;
+            z-index: 12;
+        }
+
+        /* 網で捕まるアニメーション */
+        @keyframes netTrapDrop {
+            0% { transform: translate(-50%, -140%) scale(0.7); opacity: 0; }
+            35% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+            55% { transform: translate(-50%, -50%) scale(0.95); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        .net-overlay {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 112%;
+            height: 112%;
+            pointer-events: none;
+            z-index: 5;
+            animation: netTrapDrop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes caughtInNet {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            18% { transform: scale(1.04) rotate(-8deg); opacity: 1; }
+            32% { transform: scale(0.96) rotate(8deg); opacity: 1; }
+            46% { transform: scale(1.02) rotate(-6deg); opacity: 1; }
+            62% { transform: scale(0.95) rotate(4deg); opacity: 1; }
+            82% { transform: scale(0.88) translateY(-18px) rotate(0deg); opacity: 0.9; }
+            100% { transform: scale(0.3) translateY(-85px) rotate(12deg); opacity: 0; }
+        }
+        .caught-in-net {
+            animation: caughtInNet 1.45s ease-in-out forwards !important;
+            pointer-events: none;
+            z-index: 25 !important;
+        }
+
+        /* リズム（♫）アイテム使用時のみんな同じダンス */
+        @keyframes groupDance {
+            0%, 100% { transform: translateY(0) rotate(-10deg) scale(1); }
+            25% { transform: translateY(-10px) rotate(0deg) scale(1.06); }
+            50% { transform: translateY(0) rotate(10deg) scale(1); }
+            75% { transform: translateY(-10px) rotate(0deg) scale(1.06); }
+        }
+        .dance-active {
+            animation: groupDance 0.75s ease-in-out infinite !important;
+        }
+
+        /* 風船で宇宙へ飛んでいくアニメーション */
+        @keyframes flyAwayBalloon {
+            0% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+            35% { transform: translateY(-40px) scale(0.92) rotate(-6deg); opacity: 1; }
+            75% { transform: translateY(-140px) scale(0.45) rotate(8deg); opacity: 0.9; }
+            100% { transform: translateY(-240px) scale(0.08) rotate(-10deg); opacity: 0; }
+        }
+        .fly-away-balloon {
+            animation: flyAwayBalloon 2.2s ease-in forwards !important;
+            pointer-events: none;
+            z-index: 35 !important;
+        }
+
+        /* かみなりでしびれて消えるアニメーション */
+        @keyframes lightningShock {
+            0% { filter: brightness(1); transform: translateX(0); opacity: 1; }
+            15% { filter: brightness(3) drop-shadow(0 0 18px #facc15); transform: translateX(-8px); opacity: 1; }
+            30% { filter: brightness(1.5); transform: translateX(8px); opacity: 1; }
+            45% { filter: brightness(3.5) drop-shadow(0 0 22px #fef08a); transform: translateX(-6px); opacity: 0.95; }
+            70% { filter: brightness(2); transform: scale(0.75) translateX(6px); opacity: 0.7; }
+            100% { filter: brightness(1); transform: scale(0.05) translateY(-10px); opacity: 0; }
+        }
+        .lightning-shock {
+            animation: lightningShock 1.1s ease-out forwards !important;
+            pointer-events: none;
+            z-index: 32 !important;
+        }
+
+        /* たつまきで吹き飛んでいくアニメーション */
+        @keyframes tornadoBlowAway {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+            25% { transform: translate(-25px, -30px) rotate(180deg) scale(0.95); opacity: 1; }
+            55% { transform: translate(65px, -95px) rotate(540deg) scale(0.65); opacity: 0.9; }
+            100% { transform: translate(180px, -210px) rotate(1080deg) scale(0.08); opacity: 0; }
+        }
+        .tornado-blow-away {
+            animation: tornadoBlowAway 1.45s ease-in forwards !important;
+            pointer-events: none;
+            z-index: 34 !important;
+        }
+
+        /* だんけつで放り投げられて回転しながら斜め上へ飛んでいくアニメーション */
+        @keyframes uniteThrowFly {
+            0% {
+                transform: translate(0, -18px) scaleX(-1) rotate(0deg) scale(1);
+                opacity: 1;
+            }
+            25% {
+                transform: translate(10px, -90px) scaleX(-1) rotate(-240deg) scale(1.05);
+                opacity: 1;
+            }
+            60% {
+                transform: translate(-35px, -175px) scaleX(-1) rotate(-600deg) scale(0.75);
+                opacity: 0.95;
+            }
+            100% {
+                transform: translate(-110px, -250px) scaleX(-1) rotate(-1080deg) scale(0.15);
+                opacity: 0;
+            }
+        }
+        .unite-throw-fly {
+            animation: uniteThrowFly 1.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards !important;
+            transform-origin: center center;
+            pointer-events: none;
+            z-index: 38 !important;
+        }
+
+        /* 落とし穴の見た目 */
+        .pitfall-hole {
+            position: absolute;
+            width: 88px;
+            height: 44px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, #090d16 42%, #1e1b4b 68%, #78350f 92%, #92400e 100%);
+            border: 3px solid #451a03;
+            box-shadow: inset 0 8px 14px rgba(0,0,0,0.95), 0 4px 8px rgba(0,0,0,0.35);
+            z-index: 6;
+            pointer-events: none;
+        }
+
+        /* 鳥の羽ばたき風の軽い上下ゆれ */
+        @keyframes birdFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .bird-inner {
+            animation: birdFloat 1.6s ease-in-out infinite;
+        }
+
+        /* 怪獣が食べたときの拡大アニメーション */
+        @keyframes kaijuChomp {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.28); }
+            100% { transform: scale(1); }
+        }
+        .kaiju-chomp {
+            animation: kaijuChomp 0.45s ease-out;
+        }
+
+        /* 赤い怪獣のオーラと炎 */
+        .red-kaiju-aura {
+            filter: hue-rotate(-15deg) saturate(2.8) brightness(0.95) drop-shadow(0 0 12px rgba(239, 68, 68, 0.95)) !important;
+        }
+        @keyframes fireShoot {
+            0% { transform: scale(0.85) translate(0, 0); opacity: 1; }
+            75% { transform: scale(1.35) translate(calc(var(--fire-dx, 140px) * 0.8), calc(var(--fire-dy, 0px) * 0.8)); opacity: 1; }
+            100% { transform: scale(1.55) translate(var(--fire-dx, 140px), var(--fire-dy, 0px)); opacity: 0.9; }
+        }
+        .fire-breath {
+            position: absolute;
+            font-size: 2.6rem;
+            pointer-events: none;
+            z-index: 30;
+            animation: fireShoot 0.85s ease-out forwards;
+            filter: drop-shadow(0 0 10px rgba(220, 38, 38, 1)) drop-shadow(0 0 18px rgba(249, 115, 22, 0.95));
+            opacity: 1;
+        }
+
+        /* 火に当たって回転しながら吹っ飛ぶアニメーション */
+        @keyframes fireKnockbackSpin {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; filter: brightness(1.3); }
+            50% { transform: translate(calc(var(--kb-dx, 140px) * 0.55), calc(var(--kb-dy, -60px) * 0.65)) rotate(360deg) scale(0.9); opacity: 1; filter: brightness(1.6) drop-shadow(0 0 10px #f97316); }
+            100% { transform: translate(var(--kb-dx, 260px), var(--kb-dy, -120px)) rotate(900deg) scale(0.15); opacity: 0; }
+        }
+        .fire-knockback {
+            animation: fireKnockbackSpin 0.9s ease-in forwards !important;
+            pointer-events: none;
+            z-index: 35 !important;
+        }
+
+        /* 夜の睡眠「ZZZ」表示（白い文字で見やすく） */
+        .zzz-bubble {
+            position: absolute;
+            top: -14px;
+            right: -10px;
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 0.78rem;
+            letter-spacing: 0.05em;
+            text-shadow: 0 1px 4px rgba(15, 23, 42, 0.9), 0 0 8px rgba(255, 255, 255, 0.65);
+            pointer-events: none;
+            animation: floatUp 1.8s ease-in-out infinite;
+        }
+
+        /* 流れ星アニメーション（月アイテム使用時） */
+        @keyframes shootingStarFly {
+            0% {
+                transform: translate(0, 0) scale(1.1) rotate(-25deg);
+                opacity: 1;
+            }
+            85% {
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-380px, 190px) scale(0.85) rotate(-25deg);
+                opacity: 0;
+            }
+        }
+        .shooting-star {
+            position: absolute;
+            font-size: 2.8rem;
+            cursor: pointer;
+            pointer-events: auto;
+            z-index: 45;
+            filter: drop-shadow(0 0 12px #fef08a) drop-shadow(0 0 22px #f59e0b);
+            animation: shootingStarFly 2.4s linear forwards;
+            user-select: none;
+            padding: 8px;
+        }
+
+        /* 朝の「おはよう！」コイン飛行 */
+        .flying-coin {
+            position: fixed;
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: #f59e0b;
+            pointer-events: none;
+            z-index: 70;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.25));
+            transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease-in;
+        }
+
+        /* ガチャガチャのハンドル回転・カプセル飛び出し・開封アニメーション */
+        @keyframes gachaDialSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .gacha-dial-spin {
+            animation: gachaDialSpin 0.65s ease-in-out;
+        }
+
+        @keyframes capsuleDrop {
+            0% { transform: translateY(-30px) scale(0.5) rotate(0deg); opacity: 0; }
+            60% { transform: translateY(8px) scale(1.08) rotate(180deg); opacity: 1; }
+            80% { transform: translateY(-4px) scale(0.96) rotate(220deg); opacity: 1; }
+            100% { transform: translateY(0) scale(1) rotate(240deg); opacity: 1; }
+        }
+        .capsule-drop {
+            animation: capsuleDrop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes capsuleShake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-12deg) scale(1.05); }
+            75% { transform: rotate(12deg) scale(1.05); }
+        }
+        .capsule-shake {
+            animation: capsuleShake 0.45s ease-in-out;
+        }
+
+        @keyframes prizePopOut {
+            0% { transform: scale(0.2) translateY(20px); opacity: 0; }
+            65% { transform: scale(1.25) translateY(-10px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .prize-pop-out {
+            animation: prizePopOut 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #86efac;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-slate-800 h-screen w-screen flex items-center justify-center p-1 sm:p-2 overflow-hidden">
+
+    <!-- 16:9 固定フレーム（最大幅1280px・スクロールなし） -->
+    <div id="app-frame" class="w-full max-w-[1280px] aspect-video max-h-full bg-gradient-to-b from-sky-200 via-sky-100 to-green-100 rounded-2xl shadow-2xl border-4 border-white/80 flex flex-col overflow-hidden text-slate-800 relative">
+
+        <!-- ヘッダー（ステータスバー） -->
+        <header class="bg-white/90 backdrop-blur-md shadow-sm border-b-4 border-amber-300 px-3 py-1.5 flex items-center justify-between gap-2 z-20 shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🐣</span>
+                <h1 class="text-base sm:text-xl font-black text-amber-600 tracking-wide whitespace-nowrap">
+                    たまごぼくじょう
+                </h1>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- ステージクリアに関係する3つのバッジをまとめてグループ化 -->
+                <div class="flex items-center gap-1.5 bg-emerald-50/90 border-2 border-emerald-300 rounded-full px-1.5 py-0.5 shadow-sm mr-2 sm:mr-4">
+                    <!-- ステージ表示 -->
+                    <div class="bg-emerald-100 border-2 border-emerald-400 rounded-full px-2.5 py-0.5 flex items-center gap-1">
+                        <span class="text-base sm:text-lg">🚩</span>
+                        <span class="text-[10px] sm:text-xs font-black text-emerald-800 whitespace-nowrap">ステージ <span id="stage-num">1</span>/5</span>
+                    </div>
+
+                    <!-- 怪獣討伐カウンター（5匹でクリア） -->
+                    <div class="bg-rose-100 border-2 border-rose-400 rounded-full px-2.5 py-0.5 flex items-center gap-1">
+                        <span class="text-base sm:text-lg">🦖</span>
+                        <span class="text-[10px] sm:text-xs font-black text-rose-800 whitespace-nowrap">たおした：<span id="kaiju-defeated-count">0</span>/5</span>
+                    </div>
+
+                    <!-- 生き物クリア目標カウンター（20匹でクリア） -->
+                    <div class="bg-lime-100 border-2 border-lime-400 rounded-full px-2.5 py-0.5 flex items-center gap-1">
+                        <span class="text-base sm:text-lg">🐾</span>
+                        <span class="text-[10px] sm:text-xs font-black text-lime-800 whitespace-nowrap">いきもの：<span id="header-creature-count">0</span>/20</span>
+                    </div>
+                </div>
+
+                <!-- お金 -->
+                <div class="bg-amber-100 border-2 border-amber-400 rounded-full px-2.5 py-0.5 flex items-center gap-1 shadow-sm">
+                    <span class="text-base sm:text-lg">🪙</span>
+                    <span id="coin-count" class="text-base sm:text-lg font-black text-amber-700">0</span>
+                    <span class="text-[10px] sm:text-xs font-bold text-amber-700">えん</span>
+                </div>
+
+                <!-- 計算スペース左右切り替えボタン -->
+                <button id="btn-toggle-layout" class="pop-btn bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-full px-2.5 py-1 text-xs sm:text-sm shadow-[0_3px_0_#b45309] flex items-center gap-1" title="けいさんスペースの いちを かえる">
+                    <span>⇄</span>
+                    <span id="layout-label">けいさん：みぎ</span>
+                </button>
+
+                <!-- ぜんがめん（牧場フル表示）ボタン -->
+                <button id="btn-toggle-fullscreen" class="pop-btn bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-full px-2.5 py-1 text-xs sm:text-sm shadow-[0_3px_0_#047857] flex items-center gap-1" title="ぼくじょうを ぜんがめんに する">
+                    <span id="fullscreen-icon">⛶</span>
+                    <span id="fullscreen-label">ぜんがめん</span>
+                </button>
+
+                <!-- おとミュートボタン -->
+                <button id="btn-sound" class="pop-btn bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-full px-2.5 py-1 text-xs sm:text-sm shadow-[0_3px_0_#0369a1] flex items-center gap-1" title="おとの ON / OFF">
+                    <span id="sound-icon">🔊</span>
+                    <span class="hidden sm:inline" id="sound-label">おと ON</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- メインコンテンツ（初期：左＝牧場＋アイテム＋卵トレイ / 右＝たし算＋テンキー） -->
+        <main id="main-grid" class="flex-1 min-h-0 grid grid-cols-12 gap-2 p-2 overflow-hidden">
+
+            <!-- 牧場側（7カラム）：上＝広がる牧場 / 中＝もちもの / 下＝たまごトレイ（10個） -->
+            <div id="farm-pane" class="col-span-7 flex flex-col gap-2 min-h-0 order-1">
+
+                <!-- 牧場エリア（大きく表示） -->
+                <section id="farm-container" class="relative flex-1 min-h-0 w-full rounded-2xl overflow-hidden shadow-lg border-4 border-white transition-all duration-700 bg-gradient-to-b from-sky-300 via-sky-200 to-lime-300">
+                    <!-- 空の装飾（雲・太陽など） -->
+                    <div id="sky-cloud-1" class="absolute top-1 left-5 text-3xl opacity-80 pointer-events-none select-none transition-opacity duration-700">☁️</div>
+                    <div id="sky-cloud-2" class="absolute top-3 right-1/4 text-2xl opacity-75 pointer-events-none select-none transition-opacity duration-700">☁️</div>
+                    <div id="sky-sun" class="absolute top-1 right-5 text-3xl pointer-events-none select-none transition-opacity duration-700">☀️</div>
+
+                    <!-- 夜の装飾（つき・星） -->
+                    <div id="sky-night-layer" class="absolute inset-0 pointer-events-none select-none opacity-0 transition-opacity duration-700">
+                        <span class="absolute top-1 right-5 text-3xl">🌙</span>
+                        <span class="absolute top-3 left-10 text-sm text-yellow-200">✨</span>
+                        <span class="absolute top-7 left-1/3 text-xs text-yellow-100">⭐</span>
+                        <span class="absolute top-2 right-1/3 text-sm text-yellow-200">✨</span>
+                        <span class="absolute top-10 right-16 text-xs text-yellow-100">⭐</span>
+                        <span class="absolute top-5 left-1/2 text-xs text-yellow-200">✨</span>
+                    </div>
+
+                    <!-- 宇宙空間オーバーレイ（風船アイテム使用時に表示） -->
+                    <div id="space-overlay" class="hidden absolute inset-0 z-25 pointer-events-none select-none bg-gradient-to-b from-black via-indigo-950 to-slate-900 overflow-hidden transition-opacity duration-500">
+                        <span class="absolute top-4 left-8 text-xl text-white">⭐</span>
+                        <span class="absolute top-10 left-1/4 text-sm text-yellow-200">✨</span>
+                        <span class="absolute top-6 right-12 text-2xl">🪐</span>
+                        <span class="absolute bottom-8 left-12 text-3xl">🌍</span>
+                        <span class="absolute top-1/3 right-1/4 text-xs text-white">⭐</span>
+                        <span class="absolute bottom-14 right-10 text-sm text-yellow-100">✨</span>
+                        <span class="absolute top-2 right-1/2 text-xs text-white">✨</span>
+                        <div class="absolute top-3 left-1/2 -translate-x-1/2 bg-indigo-800/80 border border-indigo-300 text-white text-xs font-black px-3 py-1 rounded-full">
+                            🚀 うちゅうへ とんでいくよ〜！
+                        </div>
+                    </div>
+
+                    <!-- ふえ行進タイマーバッジ -->
+                    <div id="flute-timer-badge" class="hidden absolute top-2 left-2 z-30 bg-amber-500/95 text-white font-black rounded-full px-3 py-1 text-xs shadow-lg border-2 border-white flex items-center gap-1 animate-pulse">
+                        <span>🪈</span>
+                        <span>こうしんちゅう！ <span id="flute-sec">30</span>びょう</span>
+                    </div>
+
+                    <!-- リズムダンスタイマーバッジ -->
+                    <div id="rhythm-timer-badge" class="hidden absolute top-10 left-2 z-30 bg-pink-500/95 text-white font-black rounded-full px-3 py-1 text-xs shadow-lg border-2 border-white flex items-center gap-1 animate-pulse">
+                        <span>♫</span>
+                        <span>ダンスちゅう！ <span id="rhythm-sec">30</span>びょう</span>
+                    </div>
+
+                    <!-- 草原エリア（レベルが上がると背景や飾りが増える） -->
+                    <div id="farm-ground" class="absolute bottom-0 left-0 right-0 h-3/5 bg-gradient-to-b from-lime-400 to-green-500 rounded-t-[40%] transition-colors duration-700"></div>
+
+                    <!-- 装飾コンテナ（木や花、お城など） -->
+                    <div id="farm-decorations" class="absolute inset-0 pointer-events-none"></div>
+
+                    <!-- 落とし穴レイヤー -->
+                    <div id="pitfalls-layer" class="absolute inset-0 pointer-events-none"></div>
+
+                    <!-- 右隅の大きな池（半分見切れ） -->
+                    <svg id="farm-pond" class="absolute right-0 bottom-0 h-[62%] w-auto pointer-events-none select-none z-[4]" viewBox="0 0 220 260" xmlns="http://www.w3.org/2000/svg">
+                        <ellipse cx="220" cy="145" rx="195" ry="125" fill="#92400e" opacity="0.28"/>
+                        <ellipse cx="220" cy="145" rx="185" ry="118" fill="#0284c7" stroke="#bae6fd" stroke-width="6"/>
+                        <ellipse cx="220" cy="145" rx="150" ry="92" fill="#38bdf8" opacity="0.55"/>
+                        <path d="M90 120 Q120 112 150 122" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.7"/>
+                        <path d="M125 185 Q160 176 190 186" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.7"/>
+                        <ellipse cx="145" cy="95" rx="18" ry="10" fill="#22c55e" stroke="#15803d" stroke-width="2.5"/>
+                        <path d="M145 95 L158 92" stroke="#15803d" stroke-width="2"/>
+                    </svg>
+
+                    <!-- 左隅の大きな木（3/4を見切れさせ、1/4だけ表示） -->
+                    <svg id="owl-tree" class="absolute left-0 bottom-0 h-full w-auto pointer-events-none select-none z-[5]" viewBox="0 0 220 340" xmlns="http://www.w3.org/2000/svg">
+                        <!-- 太い幹（左3/4が画面外に隠れる位置） -->
+                        <path d="M-120 340 L-120 110 L20 110 L28 220 L48 340 Z" fill="#78350f" stroke="#451a03" stroke-width="4" stroke-linejoin="round"/>
+                        <path d="M-10 140 L-4 280" stroke="#451a03" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+                        <!-- フクロウが止まる横枝 -->
+                        <path d="M12 162 Q68 156 126 146 L124 158 Q68 172 16 178 Z" fill="#78350f" stroke="#451a03" stroke-width="3.5" stroke-linejoin="round"/>
+                        <path d="M84 154 L108 138 L112 144 L92 158 Z" fill="#78350f" stroke="#451a03" stroke-width="2.5" stroke-linejoin="round"/>
+                        <!-- 大きな枝葉（もこもこの樹冠・左3/4を見切れさせる） -->
+                        <circle cx="-55" cy="40" r="105" fill="#15803d" stroke="#14532d" stroke-width="4"/>
+                        <circle cx="18" cy="52" r="76" fill="#16a34a" stroke="#14532d" stroke-width="4"/>
+                        <circle cx="62" cy="86" r="46" fill="#22c55e" stroke="#14532d" stroke-width="3.5"/>
+                        <circle cx="-12" cy="112" r="64" fill="#16a34a" stroke="#14532d" stroke-width="4"/>
+                        <circle cx="38" cy="24" r="36" fill="#4ade80" opacity="0.4"/>
+                        <circle cx="-6" cy="42" r="28" fill="#4ade80" opacity="0.35"/>
+                    </svg>
+
+                    <!-- 生き物たちが動き回るエリア -->
+                    <div id="creatures-layer" class="absolute inset-0 z-10"></div>
+
+                    <!-- 牧場オーバーレイ情報 -->
+                    <div class="absolute bottom-2 left-2 z-20 bg-white/85 backdrop-blur-sm rounded-full px-2.5 py-0.5 border-2 border-green-400 shadow text-xs font-bold text-green-800 flex items-center gap-1">
+                        <span>🐾</span>
+                        <span>いきもの：<span id="creature-total">0</span> ぴき</span>
+                    </div>
+
+                    <!-- ゲームスタート時のみ表示する「ゲームのたのしみかた」 -->
+                    <div id="how-to-play-overlay" class="absolute inset-0 z-30 bg-white/88 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+                        <div class="bg-amber-50 border-4 border-amber-400 rounded-3xl p-4 sm:p-5 max-w-md w-full shadow-xl flex flex-col gap-2.5">
+                            <h2 class="text-xl sm:text-2xl font-black text-amber-700 flex items-center justify-center gap-2">
+                                <span>🎮</span> ゲームの たのしみかた
+                            </h2>
+                            <ul class="text-left text-xs sm:text-sm font-bold text-slate-700 space-y-1.5 leading-relaxed">
+                                <li class="flex items-start gap-2">
+                                    <span class="text-base shrink-0">①</span>
+                                    <span>みぎの <span class="text-sky-600 font-black">たしざん</span> に せいかいすると <span class="text-amber-600 font-black">たまご</span> が もらえるよ！</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-base shrink-0">②</span>
+                                    <span>たまごが <span class="text-rose-500 font-black">10こ</span> たまると <span class="text-emerald-600 font-black">ふかタイム</span>！<span class="text-rose-600 font-black">5こ</span> えらんで うまれさせよう！</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-base shrink-0">③</span>
+                                    <span>アイテムや バトルで <span class="text-rose-600 font-black">かいじゅうを 5ひき</span> たおして、いきものを <span class="text-lime-700 font-black">20ぴき</span> にしたら クリア！</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-base shrink-0">④</span>
+                                    <span>ぜんぶで <span class="text-purple-600 font-black">5ステージ</span>！ごうかくしょうを めざそう！</span>
+                                </li>
+                            </ul>
+                            <div class="mt-1 bg-sky-100 border-2 border-sky-300 text-sky-800 rounded-full px-3 py-1 text-xs sm:text-sm font-black animate-pulse">
+                                👉 すうじボタンを おして スタートしよう！
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- コイン増加などの演出用 -->
+                    <div id="farm-fx" class="absolute inset-0 pointer-events-none z-30"></div>
+                </section>
+
+                <!-- もちもの（アイテム欄） -->
+                <section class="shrink-0 bg-white/95 rounded-2xl shadow-lg border-4 border-purple-300 px-2 py-1.5 flex flex-col gap-1">
+                    <div id="items-bar" class="flex-1 flex flex-col gap-1">
+                        <!-- JSで2段に分けてアイテムボタンを描画 -->
+                    </div>
+                </section>
+
+                <!-- たまごトレイ（最大10個・コンパクト表示） -->
+                <section id="egg-tray-section" class="shrink-0 bg-white/95 rounded-2xl shadow-lg border-4 border-amber-300 p-1.5 sm:p-2 flex flex-col gap-1">
+                    <div class="flex items-center justify-between gap-2 shrink-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-base sm:text-lg">🧺</span>
+                            <h2 class="text-xs sm:text-sm font-black text-amber-700">たまごトレイ</h2>
+                        </div>
+                        <div class="text-[10px] sm:text-xs font-bold text-amber-700 hidden sm:block">
+                            💡 <span class="text-rose-600 font-black">10こ</span> たまると <span class="text-rose-600 font-black">5こ</span> えらんで ふか！
+                        </div>
+                        <div class="bg-amber-100 border-2 border-amber-400 rounded-full px-2 py-0.5 text-[11px] sm:text-xs font-black text-amber-800">
+                            <span id="egg-count">0</span> / 10 こ
+                        </div>
+                    </div>
+
+                    <!-- たまごが並ぶ10マスグリッド（1行にして高さを節約） -->
+                    <div id="egg-tray" class="grid grid-cols-10 gap-1 bg-amber-50 border-2 border-amber-200 rounded-xl p-1 items-center justify-items-center shadow-inner">
+                        <!-- JSで10個のスロットを描画 -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- 計算側（5カラム）：たし算問題＆大きなテンキー -->
+            <section id="calc-pane" class="col-span-5 bg-white/95 rounded-2xl shadow-lg border-4 border-sky-300 p-3 sm:p-4 flex flex-col justify-center gap-3 min-h-0 order-2">
+                <!-- 問題表示エリア（大きく見やすく） -->
+                <div class="flex flex-col items-center shrink-0">
+                    <div class="w-full flex items-center justify-between mb-2">
+                        <span class="bg-sky-100 text-sky-700 text-xs sm:text-sm font-bold px-3 py-1 rounded-full border border-sky-300">
+                            たしざん もんだい
+                        </span>
+                    </div>
+
+                    <div class="bg-amber-50 border-4 border-amber-200 rounded-2xl w-full py-3 sm:py-4 px-4 flex items-center justify-center gap-3 sm:gap-4 shadow-inner">
+                        <span id="num-a" class="text-5xl sm:text-6xl font-black text-sky-700">3</span>
+                        <span class="text-4xl sm:text-5xl font-black text-rose-500">+</span>
+                        <span id="num-b" class="text-5xl sm:text-6xl font-black text-sky-700">2</span>
+                        <span class="text-4xl sm:text-5xl font-black text-slate-400">=</span>
+                        <div id="answer-box" class="min-w-[5rem] sm:min-w-[6rem] h-16 sm:h-20 bg-white border-4 border-amber-400 rounded-2xl flex items-center justify-center text-5xl sm:text-6xl font-black text-amber-600 shadow-inner">
+                            ?
+                        </div>
+                    </div>
+
+                    <!-- メッセージ表示 -->
+                    <p id="feedback-msg" class="h-7 mt-1.5 text-sm sm:text-base font-bold text-center text-slate-600 truncate w-full">
+                        こたえの すうじを おしてね！
+                    </p>
+                </div>
+
+                <!-- 正方形テンキー（0〜9） -->
+                <div class="flex justify-center shrink-0">
+                    <div class="grid grid-cols-5 gap-2 sm:gap-2.5 w-full max-w-[390px]">
+                        <button class="num-btn pop-btn aspect-square bg-sky-100 hover:bg-sky-200 text-sky-900 text-2xl sm:text-3xl font-black rounded-2xl shadow-[0_4px_0_#7dd3fc] border-2 border-sky-300 flex items-center justify-center" data-num="1">1</button>
+                        <button class="num-btn pop-btn aspect-square bg-sky-100 hover:bg-sky-200 text-sky-900 text-2xl sm:text-3xl font-black rounded-2xl shadow-[0_4px_0_#7dd3fc] border-2 border-sky-300 flex items-center justify-center" data-num="2">2</button>
+                        <button class="num-btn pop-btn aspect-square bg-sky-100 hover:bg-sky-200 text-sky-900 text-2xl sm:text-3xl font-black rounded-2xl shadow-[0_4px_0_#7dd3fc] border-2 border-sky-300 flex items-center justify-center" data-num="3">3</button>
+                        <button class="num-btn pop-btn aspect-square bg-sky-100 hover:bg-sky-200 text-sky-900 text-2xl sm:text-3xl font-black rounded-2xl shadow-[0_4px_0_#7dd3fc] border-2 border-sky-300 flex items-center justify-center" data-num="4">4</button>
+                        <button class="num-btn pop-btn aspect-square bg-sky-100 hover:bg-sky-200 text-sky-900 text-2xl sm:text-3xl font-black rounded-2xl shadow-[0_4px_0_#7dd3fc] border-2 border-sky-300 flex items-center justify-center" data-num="5">5</button>
+                        <button class="num-btn pop-btn aspect-square bg-sky-100 hover:bg-sky-200 text-sky-900 text-2xl sm:text-3xl font-black rounded-2xl shadow-[0_4px_0_#7dd3fc] border-2 border-sky-300 flex items-center justify-center" data-num="6">6</button>
+                        <button class="num-btn pop-btn aspect-square bg-sky-100 hover:bg-sky-200 text-sky-900 text-2xl sm:text-3xl font-black rounded-2xl shadow-[0_4px_0_#7dd3fc] border-2 border-sky-300 flex items-center justify-center" data-num="7">7</button>
+                        <button class="num-btn pop-btn aspect-square bg-sky-100 hover:bg-sky-200 text-sky-900 text-2xl sm:text-3xl font-black rounded-2xl shadow-[0_4px_0_#7dd3fc] border-2 border-sky-300 flex items-center justify-center" data-num="8">8</button>
+                        <button class="num-btn pop-btn aspect-square bg-sky-100 hover:bg-sky-200 text-sky-900 text-2xl sm:text-3xl font-black rounded-2xl shadow-[0_4px_0_#7dd3fc] border-2 border-sky-300 flex items-center justify-center" data-num="9">9</button>
+                        <button class="num-btn pop-btn aspect-square bg-sky-100 hover:bg-sky-200 text-sky-900 text-2xl sm:text-3xl font-black rounded-2xl shadow-[0_4px_0_#7dd3fc] border-2 border-sky-300 flex items-center justify-center" data-num="0">0</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ふ化タイム モーダル（10個たまると自動表示） -->
+    <div id="hatch-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
+        <div class="bg-gradient-to-b from-amber-50 to-white border-4 border-amber-400 rounded-3xl shadow-2xl max-w-2xl w-full p-4 sm:p-6 flex flex-col items-center gap-3 relative overflow-hidden">
+            <div class="text-center">
+                <div class="inline-block bg-rose-500 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full mb-1 bounce-soft">
+                    🎉 たまごが 10こ たまったよ！ 🎉
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-black text-amber-700">ふかタイム！</h2>
+                <p class="text-sm sm:text-base font-bold text-slate-600 mt-1">
+                    うまれさせたい たまごを <span class="text-rose-600 font-black">5こ</span> えらんでね！（5こえらぶと じどうで ふかするよ！）
+                </p>
+            </div>
+
+            <!-- 選択数カウンター -->
+            <div id="hatch-counter-badge" class="bg-sky-100 border-2 border-sky-400 text-sky-800 rounded-full px-4 py-1 text-base sm:text-lg font-black">
+                いま <span id="selected-count">0</span> / 5こ えらんでいるよ
+            </div>
+
+            <!-- 10個の卵リスト -->
+            <div id="hatch-eggs-grid" class="grid grid-cols-5 gap-2 sm:gap-4 w-full bg-amber-100/60 border-4 border-amber-200 rounded-2xl p-3 sm:p-4 items-center justify-items-center">
+                <!-- JSで卵を生成 -->
+            </div>
+
+            <!-- アクションボタン -->
+            <button id="btn-hatch-go" disabled class="pop-btn w-full sm:w-auto px-8 py-3 rounded-2xl text-xl sm:text-2xl font-black text-white bg-slate-300 shadow-[0_4px_0_#94a3b8] cursor-not-allowed transition-colors">
+                ✨ 5こ えらんでね！ ✨
+            </button>
+        </div>
+    </div>
+
+    <!-- 生まれた結果モーダル -->
+    <div id="result-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
+        <div class="bg-gradient-to-b from-sky-50 to-white border-4 border-emerald-400 rounded-3xl shadow-2xl max-w-xl w-full p-5 flex flex-col items-center gap-4">
+            <h2 class="text-2xl sm:text-3xl font-black text-emerald-600">🎊 おめでとう！ うまれたよ！ 🎊</h2>
+
+            <!-- 生まれた生き物一覧 -->
+            <div id="born-list" class="flex flex-wrap justify-center gap-3 w-full">
+                <!-- JSで生成 -->
+            </div>
+
+            <div class="bg-amber-100 border-2 border-amber-400 rounded-2xl px-5 py-2 flex items-center gap-2 text-lg sm:text-xl font-black text-amber-800">
+                <span>🪙</span>
+                <span>+<span id="earned-coins">0</span> えん ゲット！</span>
+            </div>
+
+            <button id="btn-result-close" class="pop-btn bg-emerald-500 hover:bg-emerald-600 text-white text-xl font-black px-8 py-3 rounded-2xl shadow-[0_4px_0_#047857]">
+                ぼくじょうへ いく！ 🏡
+            </button>
+        </div>
+    </div>
+
+    <!-- ごうかくしょう モーダル（ステージクリア時） -->
+    <div id="cert-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[55] hidden items-center justify-center p-3">
+        <div class="flex flex-col items-center gap-3 max-w-xl w-full">
+            <div id="cert-card" class="bg-gradient-to-b from-amber-50 via-yellow-50 to-white border-8 border-double border-amber-500 rounded-3xl shadow-2xl w-full p-5 sm:p-7 flex flex-col items-center gap-3 relative overflow-hidden">
+                <!-- キラキラ飾り -->
+                <div class="absolute top-2 left-4 text-3xl animate-bounce">🎉</div>
+                <div class="absolute top-2 right-4 text-3xl animate-bounce">🎊</div>
+                <div class="absolute bottom-14 left-4 text-2xl opacity-80">🌸</div>
+                <div class="absolute bottom-14 right-4 text-2xl opacity-80">🌈</div>
+
+                <div class="bg-rose-500 text-white text-xs sm:text-sm font-black px-4 py-1 rounded-full shadow">
+                    <span id="cert-badge-text">ステージ 1 クリア！</span>
+                </div>
+
+                <h2 class="text-3xl sm:text-4xl font-black text-amber-700 tracking-widest drop-shadow-sm">
+                    🏆 ごうかくしょう 🏆
+                </h2>
+
+                <div id="cert-stage-icons" class="flex items-center justify-center gap-3 text-4xl sm:text-5xl my-1">
+                    🐣 ⭐ 🦄
+                </div>
+
+                <div class="bg-white/90 border-4 border-amber-300 rounded-2xl p-4 w-full text-center shadow-inner">
+                    <p id="cert-praise-title" class="text-lg sm:text-xl font-black text-rose-600 mb-1">
+                        すごい！ よく がんばったね！
+                    </p>
+                    <p id="cert-praise-body" class="text-sm sm:text-base font-bold text-slate-700 leading-relaxed">
+                        たしざんを たくさん せいかいして、りっぱな ぼくじょうマスターに なったよ！
+                    </p>
+                </div>
+
+                <div class="bg-amber-100 border-2 border-amber-400 text-amber-900 rounded-full px-5 py-1.5 text-base sm:text-lg font-black flex items-center gap-1.5 shadow-sm">
+                    <span>🪙</span>
+                    <span>しょうきん：<span id="cert-coins">0</span> えん</span>
+                </div>
+
+                <div id="cert-next-info" class="bg-sky-100 border-2 border-sky-400 text-sky-900 rounded-full px-4 py-1.5 text-sm sm:text-base font-black">
+                    つぎは ❄️ ゆきのぼくじょう だよ！
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="btn-cert-save" class="pop-btn bg-amber-500 hover:bg-amber-600 text-white text-base sm:text-lg font-black px-6 py-2.5 rounded-2xl shadow-[0_4px_0_#b45309] flex items-center gap-1.5">
+                    <span>📸</span>
+                    <span>ごうかくしょうを ほぞん！</span>
+                </button>
+                <button id="btn-cert-next" class="pop-btn bg-emerald-500 hover:bg-emerald-600 text-white text-base sm:text-lg font-black px-8 py-2.5 rounded-2xl shadow-[0_4px_0_#047857]">
+                    つぎの ステージへ いく！ 🚀
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ガチャモーダル -->
+    <div id="gacha-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
+        <div class="bg-white border-4 border-purple-400 rounded-3xl shadow-2xl max-w-md w-full p-5 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl sm:text-2xl font-black text-purple-700 flex items-center gap-2">
+                    <span>🎰</span> ガチャガチャ
+                </h2>
+                <button id="btn-close-gacha" class="pop-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-black rounded-full w-9 h-9 flex items-center justify-center">✕</button>
+            </div>
+            <div id="gacha-modal-content"></div>
+        </div>
+    </div>
+
+    <!-- 怪獣バトルモーダル（10の合成を5問正解で決着） -->
+    <div id="battle-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
+        <div class="bg-gradient-to-b from-rose-50 to-white border-4 border-rose-500 rounded-3xl shadow-2xl max-w-lg w-full p-5 flex flex-col items-center gap-3">
+            <div class="flex items-center justify-between w-full">
+                <h2 class="text-xl sm:text-2xl font-black text-rose-600">⚔️ かいじゅうバトル！</h2>
+                <button id="btn-battle-cancel" class="pop-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-black rounded-full px-3 py-1 text-sm">やめる</button>
+            </div>
+
+            <div class="flex items-center justify-around w-full bg-white border-2 border-rose-200 rounded-2xl p-3">
+                <div id="battle-k1" class="flex flex-col items-center gap-1"></div>
+                <span class="text-2xl font-black text-rose-500">VS</span>
+                <div id="battle-k2" class="flex flex-col items-center gap-1"></div>
+            </div>
+
+            <div class="bg-amber-100 border-2 border-amber-400 rounded-full px-4 py-1 text-sm font-black text-amber-800">
+                あと <span id="battle-remain">5</span> もん せいかいで けっちゃく！
+            </div>
+
+            <div id="battle-question" class="text-3xl sm:text-4xl font-black text-slate-800 bg-sky-50 border-4 border-sky-300 rounded-2xl px-8 py-3">
+                3 + □ = 10
+            </div>
+
+            <p id="battle-feedback" class="h-6 text-sm font-black text-slate-600">□ に はいる すうじを おしてね！</p>
+
+            <div class="grid grid-cols-5 gap-2 w-full max-w-xs">
+                <button class="battle-num-btn pop-btn aspect-square bg-rose-100 hover:bg-rose-200 text-rose-900 text-xl font-black rounded-xl border-2 border-rose-300 shadow-[0_3px_0_#fda4af]" data-num="1">1</button>
+                <button class="battle-num-btn pop-btn aspect-square bg-rose-100 hover:bg-rose-200 text-rose-900 text-xl font-black rounded-xl border-2 border-rose-300 shadow-[0_3px_0_#fda4af]" data-num="2">2</button>
+                <button class="battle-num-btn pop-btn aspect-square bg-rose-100 hover:bg-rose-200 text-rose-900 text-xl font-black rounded-xl border-2 border-rose-300 shadow-[0_3px_0_#fda4af]" data-num="3">3</button>
+                <button class="battle-num-btn pop-btn aspect-square bg-rose-100 hover:bg-rose-200 text-rose-900 text-xl font-black rounded-xl border-2 border-rose-300 shadow-[0_3px_0_#fda4af]" data-num="4">4</button>
+                <button class="battle-num-btn pop-btn aspect-square bg-rose-100 hover:bg-rose-200 text-rose-900 text-xl font-black rounded-xl border-2 border-rose-300 shadow-[0_3px_0_#fda4af]" data-num="5">5</button>
+                <button class="battle-num-btn pop-btn aspect-square bg-rose-100 hover:bg-rose-200 text-rose-900 text-xl font-black rounded-xl border-2 border-rose-300 shadow-[0_3px_0_#fda4af]" data-num="6">6</button>
+                <button class="battle-num-btn pop-btn aspect-square bg-rose-100 hover:bg-rose-200 text-rose-900 text-xl font-black rounded-xl border-2 border-rose-300 shadow-[0_3px_0_#fda4af]" data-num="7">7</button>
+                <button class="battle-num-btn pop-btn aspect-square bg-rose-100 hover:bg-rose-200 text-rose-900 text-xl font-black rounded-xl border-2 border-rose-300 shadow-[0_3px_0_#fda4af]" data-num="8">8</button>
+                <button class="battle-num-btn pop-btn aspect-square bg-rose-100 hover:bg-rose-200 text-rose-900 text-xl font-black rounded-xl border-2 border-rose-300 shadow-[0_3px_0_#fda4af]" data-num="9">9</button>
+                <button class="battle-num-btn pop-btn aspect-square bg-rose-100 hover:bg-rose-200 text-rose-900 text-xl font-black rounded-xl border-2 border-rose-300 shadow-[0_3px_0_#fda4af]" data-num="0">0</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] bg-slate-900/90 text-white font-black text-sm sm:text-base px-5 py-2.5 rounded-full shadow-xl border-2 border-white/20 pointer-events-none opacity-0 transition-opacity duration-300 whitespace-nowrap"></div>
+
+    <script>
+        /* =========================================================
+           1. Web Audio API（効果音システム）
+           ========================================================= */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.15, volume = 0.15, delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration);
+            } catch (e) {
+                // 音声エラーは無視
+            }
+        }
+
+        const sfx = {
+            click: () => playTone(520, 'triangle', 0.06, 0.1),
+            correct: () => {
+                playTone(523.25, 'triangle', 0.12, 0.18, 0);
+                playTone(659.25, 'triangle', 0.12, 0.18, 0.1);
+                playTone(783.99, 'triangle', 0.25, 0.2, 0.2);
+            },
+            wrong: () => {
+                playTone(220, 'sawtooth', 0.18, 0.1, 0);
+                playTone(185, 'sawtooth', 0.25, 0.1, 0.15);
+            },
+            hatch: () => {
+                playTone(440, 'square', 0.08, 0.1, 0);
+                playTone(554, 'square', 0.08, 0.1, 0.09);
+                playTone(659, 'triangle', 0.15, 0.18, 0.18);
+                playTone(880, 'triangle', 0.35, 0.22, 0.28);
+            },
+            coin: () => {
+                playTone(987.77, 'sine', 0.12, 0.15, 0);
+                playTone(1318.5, 'sine', 0.25, 0.15, 0.08);
+            },
+            expand: () => {
+                playTone(392, 'triangle', 0.12, 0.18, 0);
+                playTone(523, 'triangle', 0.12, 0.18, 0.1);
+                playTone(659, 'triangle', 0.12, 0.18, 0.2);
+                playTone(1046, 'triangle', 0.4, 0.22, 0.3);
+            },
+            chomp: () => {
+                playTone(190, 'sawtooth', 0.08, 0.16, 0);
+                playTone(130, 'square', 0.12, 0.14, 0.07);
+            },
+            flute: () => {
+                playTone(659.25, 'sine', 0.14, 0.14, 0);
+                playTone(783.99, 'sine', 0.14, 0.14, 0.12);
+                playTone(987.77, 'sine', 0.24, 0.16, 0.24);
+            },
+            balloon: () => {
+                playTone(340, 'triangle', 0.18, 0.14, 0);
+                playTone(480, 'triangle', 0.22, 0.14, 0.12);
+                playTone(680, 'sine', 0.3, 0.12, 0.26);
+            },
+            night: () => {
+                playTone(392, 'sine', 0.22, 0.12, 0);
+                playTone(293.66, 'sine', 0.35, 0.12, 0.18);
+            },
+            morning: () => {
+                playTone(523.25, 'triangle', 0.16, 0.14, 0);
+                playTone(659.25, 'triangle', 0.16, 0.14, 0.12);
+                playTone(1046.5, 'triangle', 0.32, 0.16, 0.24);
+            },
+            thunder: () => {
+                playTone(140, 'sawtooth', 0.18, 0.22, 0);
+                playTone(90, 'square', 0.26, 0.18, 0.08);
+                playTone(60, 'sawtooth', 0.32, 0.14, 0.18);
+            },
+            tornado: () => {
+                playTone(260, 'triangle', 0.16, 0.14, 0);
+                playTone(340, 'triangle', 0.18, 0.16, 0.12);
+                playTone(460, 'triangle', 0.22, 0.18, 0.24);
+                playTone(620, 'sine', 0.34, 0.16, 0.36);
+            },
+            gachaTurn: () => {
+                playTone(300, 'square', 0.06, 0.09, 0);
+                playTone(420, 'square', 0.06, 0.09, 0.12);
+                playTone(360, 'square', 0.06, 0.09, 0.24);
+                playTone(520, 'square', 0.08, 0.09, 0.36);
+            },
+            gachaPop: () => {
+                playTone(240, 'triangle', 0.09, 0.18, 0);
+                playTone(640, 'sine', 0.16, 0.16, 0.05);
+            }
+        };
+
+        /* =========================================================
+           1.5 BGMプレイヤー（行進曲・ノリのいいダンス曲）
+           ========================================================= */
+        let bgmTimer = null;
+        let bgmStep = 0;
+
+        function stopBgm() {
+            if (bgmTimer) {
+                clearInterval(bgmTimer);
+                bgmTimer = null;
+            }
+            bgmStep = 0;
+        }
+
+        function startMarchBgm() {
+            stopBgm();
+            // マーチ風の明るいメロディとリズム（16分/8分感覚）
+            const melody = [
+                523.25, 0, 523.25, 659.25, 783.99, 0, 659.25, 523.25,
+                587.33, 0, 587.33, 659.25, 698.46, 0, 587.33, 0,
+                523.25, 659.25, 783.99, 1046.5, 987.77, 880.0, 783.99, 659.25,
+                698.46, 659.25, 587.33, 523.25, 523.25, 0, 0, 0
+            ];
+            const bass = [130.81, 0, 196.0, 0, 130.81, 0, 196.0, 0];
+            bgmStep = 0;
+            bgmTimer = setInterval(() => {
+                if (state.fluteActiveUntil <= Date.now()) {
+                    stopBgm();
+                    return;
+                }
+                const m = melody[bgmStep % melody.length];
+                const b = bass[bgmStep % bass.length];
+                if (m > 0) playTone(m, 'triangle', 0.14, 0.09, 0);
+                if (b > 0) playTone(b, 'square', 0.12, 0.04, 0);
+                // マーチの小太鼓っぽいアクセント
+                if (bgmStep % 2 === 0) playTone(110, 'sawtooth', 0.04, 0.03, 0);
+                bgmStep++;
+            }, 220);
+        }
+
+        function startDanceBgm() {
+            stopBgm();
+            // ノリのいいポップなダンスビート＆メロディ
+            const melody = [
+                659.25, 783.99, 880.0, 783.99, 659.25, 0, 523.25, 0,
+                587.33, 698.46, 783.99, 698.46, 587.33, 0, 659.25, 0,
+                783.99, 783.99, 1046.5, 987.77, 880.0, 783.99, 659.25, 587.33,
+                523.25, 659.25, 783.99, 0, 1046.5, 0, 0, 0
+            ];
+            const bass = [130.81, 130.81, 164.81, 164.81, 174.61, 174.61, 196.0, 196.0];
+            bgmStep = 0;
+            bgmTimer = setInterval(() => {
+                if (state.rhythmActiveUntil <= Date.now()) {
+                    stopBgm();
+                    return;
+                }
+                const m = melody[bgmStep % melody.length];
+                const b = bass[Math.floor(bgmStep / 2) % bass.length];
+                if (m > 0) playTone(m, 'square', 0.11, 0.06, 0);
+                if (bgmStep % 2 === 0) playTone(b, 'triangle', 0.16, 0.09, 0);
+                // 4つ打ちのキック風リズム
+                if (bgmStep % 2 === 0) playTone(75, 'sine', 0.09, 0.14, 0);
+                if (bgmStep % 4 === 2) playTone(880, 'sawtooth', 0.03, 0.02, 0);
+                bgmStep++;
+            }, 170);
+        }
+
+        /* =========================================================
+           2. ゲームデータ（卵・生き物・牧場レベル）
+           ========================================================= */
+        const CREATURES = [
+            // 小さなたまご（small）
+            { id: 'chick', name: 'ひよこ', tier: 'small', coins: 10, sizePx: 50 },
+            { id: 'duck', name: 'アヒル', tier: 'small', coins: 12, sizePx: 54 },
+            { id: 'penguin', name: 'ペンギン', tier: 'small', coins: 14, sizePx: 54 },
+            { id: 'sparrow', name: 'スズメ', tier: 'small', coins: 14, sizePx: 46, isBird: true },
+            // みどりのたまご（medium）
+            { id: 'turtle', name: 'カメ', tier: 'medium', coins: 22, sizePx: 58 },
+            { id: 'lizard', name: 'トカゲ', tier: 'medium', coins: 24, sizePx: 60 },
+            { id: 'snake', name: 'ヘビ', tier: 'medium', coins: 24, sizePx: 58 },
+            { id: 'fox', name: 'キツネ', tier: 'medium', coins: 28, sizePx: 62 },
+            { id: 'parrot', name: 'オウム', tier: 'medium', coins: 26, sizePx: 54, isBird: true },
+            { id: 'owl', name: 'フクロウ', tier: 'medium', coins: 28, sizePx: 54, isBird: true },
+            { id: 'kaiju', name: 'かいじゅう', tier: 'medium', coins: 40, sizePx: 118, isKaiju: true },
+            { id: 'pteranodon', name: 'そらとぶかいじゅう', tier: 'medium', coins: 45, sizePx: 108, isBird: true, isKaiju: true },
+            { id: 'eagle', name: 'ワシ', tier: 'rare', coins: 56, sizePx: 70, isBird: true },
+            // 魚類（池の中を泳ぐ）
+            { id: 'goldfish', name: 'キンギョ', tier: 'small', coins: 15, sizePx: 50, isFish: true },
+            { id: 'clownfish', name: 'クマノミ', tier: 'medium', coins: 26, sizePx: 54, isFish: true },
+            { id: 'dolphin', name: 'イルカ', tier: 'rare', coins: 62, sizePx: 72, isFish: true },
+            { id: 'shark_kaiju', name: 'さかなのかいじゅう', tier: 'medium', coins: 48, sizePx: 112, isFish: true, isKaiju: true }
+        ];
+
+        const ITEMS = [
+            // 怪獣をやっつけるアイテム（赤・紫系）
+            { id: 'balloon', name: 'ふうせん', icon: '🎈', desc: 'かいじゅうを うちゅうへ！', category: 'battle', price: 45 },
+            { id: 'lightning', name: 'かみなり', icon: '⚡', desc: 'そらとぶかいじゅうに かみなり！', category: 'battle', price: 55 },
+            { id: 'net', name: 'あみ', icon: '🕸️', desc: 'さかなのかいじゅうをつかまえる', category: 'battle', price: 30 },
+            { id: 'unite', name: 'だんけつ', icon: '🤝', desc: '1ぴきえらんで おいだす', category: 'battle', price: 50 },
+            // 楽しい・便利アイテム（青・黄系）
+            { id: 'flute', name: 'ふえ', icon: '🪈', desc: '30びょう みんなでこうしん', category: 'fun', price: 40 },
+            { id: 'rhythm', name: 'リズム', icon: '♫', desc: '30びょう みんなでおどる', category: 'fun', price: 40 },
+            { id: 'money', name: 'さつたば', icon: '💴', desc: 'おかねが 2ばい！', category: 'fun', price: 150 },
+            { id: 'moon', name: 'つき', icon: '🌙', desc: 'よるになって ねむる', category: 'fun', price: 25 },
+            { id: 'sun', name: 'たいよう', icon: '☀️', desc: 'ひるにもどる', category: 'fun', price: 25 },
+            { id: 'gacha', name: 'ガチャ', icon: '🎰', desc: 'ガチャを まわせる！', category: 'fun', price: 50 }
+        ];
+
+        // 牧場の着せ替えテーマ
+        const FARM_THEMES = [
+            { id: 'default', name: 'ふつうのぼくじょう', icon: '🌳', price: 0, sky: 'from-sky-300 via-sky-200 to-lime-300', ground: 'from-lime-400 to-green-500' },
+            { id: 'snow', name: 'ゆきのぼくじょう', icon: '❄️', price: 100, sky: 'from-slate-300 via-sky-100 to-white', ground: 'from-sky-100 to-blue-200' },
+            { id: 'beach', name: 'うみのぼくじょう', icon: '🏖️', price: 120, sky: 'from-cyan-300 via-sky-200 to-yellow-100', ground: 'from-yellow-200 to-amber-300' },
+            { id: 'candy', name: 'おかしのぼくじょう', icon: '🍭', price: 150, sky: 'from-pink-300 via-fuchsia-100 to-yellow-100', ground: 'from-pink-200 to-rose-300' },
+            { id: 'space', name: 'うちゅうのぼくじょう', icon: '🚀', price: 200, sky: 'from-indigo-950 via-purple-900 to-slate-900', ground: 'from-indigo-800 to-slate-800' }
+        ];
+
+        // 牧場に置けるデコレーション
+        const DECOR_ITEMS = [
+            { id: 'castle', name: 'おしろ', icon: '🏰', price: 120, left: '72%', top: '34%' },
+            { id: 'rainbow', name: 'にじ', icon: '🌈', price: 80, left: '38%', top: '8%' },
+            { id: 'pond', name: 'いけ', icon: '💧', price: 70, left: '54%', top: '68%' },
+            { id: 'slide', name: 'すべりだい', icon: '🛝', price: 90, left: '24%', top: '44%' },
+            { id: 'swing', name: 'ブランコ', icon: `<svg class="inline-block w-[1.15em] h-[1.15em] align-middle" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M12 56 L24 12 L40 12 L52 56" fill="none" stroke="#92400e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><line x1="20" y1="12" x2="44" y2="12" stroke="#78350f" stroke-width="5" stroke-linecap="round"/><line x1="26" y1="12" x2="26" y2="42" stroke="#475569" stroke-width="2.5"/><line x1="38" y1="12" x2="38" y2="42" stroke="#475569" stroke-width="2.5"/><rect x="21" y="41" width="22" height="6" rx="2" fill="#f59e0b" stroke="#b45309" stroke-width="2"/></svg>`, price: 90, left: '62%', top: '46%' },
+            { id: 'flower', name: 'おはなばたけ', icon: '🌷', price: 50, left: '16%', top: '70%' },
+            { id: 'lights', name: 'イルミネーション', icon: '✨', price: 100, left: '48%', top: '24%' }
+        ];
+
+        // 動物につけられるアクセサリー
+        const ACCESSORIES = [
+            { id: 'crown', name: 'おうかん', icon: '👑', price: 80 },
+            { id: 'ribbon', name: 'リボン', icon: '🎀', price: 40 },
+            { id: 'hat', name: 'ぼうし', icon: '🎩', price: 60 }
+        ];
+
+        // 全身のかわいいカスタムSVGイラストを生成
+        function getCreatureSVG(creatureId, sizePx = 64) {
+            const svgs = {
+                // ひよこ（丸い体・羽・足・くちばし）
+                chick: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M40 82 L40 92 M35 92 L45 92 M60 82 L60 92 M55 92 L65 92" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+                    <ellipse cx="50" cy="58" rx="30" ry="28" fill="#fde047" stroke="#ca8a04" stroke-width="3"/>
+                    <path d="M48 28 Q45 18 52 24 Q56 16 58 28" fill="#fde047" stroke="#ca8a04" stroke-width="2.5" stroke-linejoin="round"/>
+                    <ellipse cx="26" cy="58" rx="8" ry="13" transform="rotate(-18 26 58)" fill="#facc15" stroke="#ca8a04" stroke-width="2.5"/>
+                    <ellipse cx="74" cy="58" rx="8" ry="13" transform="rotate(18 74 58)" fill="#facc15" stroke="#ca8a04" stroke-width="2.5"/>
+                    <circle cx="40" cy="48" r="4" fill="#1e293b"/><circle cx="38.5" cy="46.5" r="1.5" fill="#fff"/>
+                    <circle cx="60" cy="48" r="4" fill="#1e293b"/><circle cx="58.5" cy="46.5" r="1.5" fill="#fff"/>
+                    <polygon points="44,54 56,54 50,63" fill="#fb923c" stroke="#c2410c" stroke-width="2" stroke-linejoin="round"/>
+                    <ellipse cx="32" cy="56" rx="4.5" ry="2.5" fill="#fda4af" opacity="0.7"/>
+                    <ellipse cx="68" cy="56" rx="4.5" ry="2.5" fill="#fda4af" opacity="0.7"/>
+                </svg>`,
+
+                // アヒル（全身）
+                duck: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M42 78 L42 90 L34 92 M56 78 L56 90 L48 92" stroke="#f97316" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <ellipse cx="48" cy="64" rx="28" ry="18" fill="#ffffff" stroke="#64748b" stroke-width="3"/>
+                    <path d="M22 58 L10 48 L18 68 Z" fill="#ffffff" stroke="#64748b" stroke-width="3" stroke-linejoin="round"/>
+                    <circle cx="66" cy="36" r="16" fill="#ffffff" stroke="#64748b" stroke-width="3"/>
+                    <path d="M58 50 L62 62 L74 52" fill="#ffffff"/>
+                    <ellipse cx="44" cy="63" rx="14" ry="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2.5"/>
+                    <polygon points="80,34 94,38 80,44" fill="#fb923c" stroke="#c2410c" stroke-width="2.5" stroke-linejoin="round"/>
+                    <circle cx="71" cy="32" r="3.5" fill="#1e293b"/><circle cx="70" cy="31" r="1.2" fill="#fff"/>
+                    <ellipse cx="62" cy="40" rx="3.5" ry="2" fill="#fda4af" opacity="0.8"/>
+                </svg>`,
+
+                // ペンギン（全身）
+                penguin: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="38" cy="88" rx="9" ry="5" fill="#fb923c" stroke="#c2410c" stroke-width="2.5"/>
+                    <ellipse cx="62" cy="88" rx="9" ry="5" fill="#fb923c" stroke="#c2410c" stroke-width="2.5"/>
+                    <path d="M22 48 Q10 62 20 74 Q28 66 28 52 Z" fill="#334155" stroke="#0f172a" stroke-width="2.5"/>
+                    <path d="M78 48 Q90 62 80 74 Q72 66 72 52 Z" fill="#334155" stroke="#0f172a" stroke-width="2.5"/>
+                    <ellipse cx="50" cy="54" rx="28" ry="34" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+                    <ellipse cx="50" cy="60" rx="19" ry="24" fill="#f8fafc"/>
+                    <circle cx="39" cy="38" r="4" fill="#0f172a"/><circle cx="37.5" cy="36.5" r="1.5" fill="#fff"/>
+                    <circle cx="61" cy="38" r="4" fill="#0f172a"/><circle cx="59.5" cy="36.5" r="1.5" fill="#fff"/>
+                    <polygon points="44,44 56,44 50,52" fill="#fb923c" stroke="#c2410c" stroke-width="2" stroke-linejoin="round"/>
+                </svg>`,
+
+                // カメ（甲羅・頭・4本の足・しっぽ）
+                turtle: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="16,66 6,62 16,58" fill="#86efac" stroke="#166534" stroke-width="2.5"/>
+                    <ellipse cx="28" cy="76" rx="8" ry="6" fill="#86efac" stroke="#166534" stroke-width="2.5"/>
+                    <ellipse cx="42" cy="78" rx="8" ry="6" fill="#86efac" stroke="#166534" stroke-width="2.5"/>
+                    <ellipse cx="64" cy="76" rx="8" ry="6" fill="#86efac" stroke="#166534" stroke-width="2.5"/>
+                    <ellipse cx="56" cy="78" rx="8" ry="6" fill="#86efac" stroke="#166534" stroke-width="2.5"/>
+                    <path d="M16 66 C16 32, 74 32, 74 66 Z" fill="#15803d" stroke="#14532d" stroke-width="3"/>
+                    <path d="M32 42 L45 50 L58 42 M45 50 L45 64 M26 56 L36 52 M54 52 L64 56" stroke="#86efac" stroke-width="2.5" fill="none"/>
+                    <path d="M14 66 L76 66" stroke="#ca8a04" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="82" cy="54" r="12" fill="#86efac" stroke="#166534" stroke-width="3"/>
+                    <circle cx="86" cy="51" r="2.8" fill="#1e293b"/>
+                    <path d="M84 59 Q88 61 91 58" stroke="#166534" stroke-width="2" fill="none" stroke-linecap="round"/>
+                </svg>`,
+
+                // トカゲ（全身・4本足・長いしっぽ）
+                lizard: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 60 Q4 52 8 36 Q12 46 26 54" fill="#4ade80" stroke="#166534" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M36 68 L30 82 M42 68 L44 82 M60 66 L58 82 M68 66 L74 82" stroke="#16a34a" stroke-width="6" stroke-linecap="round"/>
+                    <ellipse cx="50" cy="58" rx="28" ry="13" transform="rotate(-12 50 58)" fill="#4ade80" stroke="#166534" stroke-width="3"/>
+                    <circle cx="40" cy="54" r="3" fill="#16a34a"/><circle cx="52" cy="50" r="3.5" fill="#16a34a"/>
+                    <ellipse cx="78" cy="46" rx="14" ry="10" transform="rotate(-10 78 46)" fill="#4ade80" stroke="#166534" stroke-width="3"/>
+                    <circle cx="82" cy="42" r="3.2" fill="#1e293b"/><circle cx="81" cy="41" r="1" fill="#fff"/>
+                    <path d="M86 50 L94 49" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>
+                </svg>`,
+
+                // ヘビ（とぐろを巻いた全身）
+                snake: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="50" cy="78" rx="34" ry="12" fill="#22c55e" stroke="#14532d" stroke-width="3"/>
+                    <ellipse cx="50" cy="64" rx="26" ry="11" fill="#4ade80" stroke="#14532d" stroke-width="3"/>
+                    <path d="M50 56 C50 38, 66 36, 66 28" stroke="#4ade80" stroke-width="14" stroke-linecap="round" fill="none"/>
+                    <path d="M50 56 C50 38, 66 36, 66 28" stroke="#14532d" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.2"/>
+                    <ellipse cx="66" cy="28" rx="14" ry="11" fill="#4ade80" stroke="#14532d" stroke-width="3"/>
+                    <circle cx="71" cy="25" r="3" fill="#1e293b"/><circle cx="70" cy="24" r="1" fill="#fff"/>
+                    <path d="M80 30 L92 30 L95 26 M92 30 L95 34" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                    <circle cx="34" cy="78" r="3" fill="#fef08a"/><circle cx="50" cy="80" r="3" fill="#fef08a"/><circle cx="66" cy="78" r="3" fill="#fef08a"/>
+                </svg>`,
+
+                // キツネ（全身・ふわふわのしっぽ・4本足）
+                fox: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M26 62 C6 58, 6 36, 22 40 C26 48, 30 56, 30 62 Z" fill="#f97316" stroke="#9a3412" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M12 43 Q16 37 22 40 Q18 46 12 43 Z" fill="#ffffff"/>
+                    <rect x="34" y="68" width="8" height="20" rx="4" fill="#ea580c" stroke="#9a3412" stroke-width="2.5"/>
+                    <rect x="58" y="68" width="8" height="20" rx="4" fill="#ea580c" stroke="#9a3412" stroke-width="2.5"/>
+                    <ellipse cx="50" cy="64" rx="22" ry="14" fill="#f97316" stroke="#9a3412" stroke-width="3"/>
+                    <polygon points="62,34 64,16 74,30" fill="#f97316" stroke="#9a3412" stroke-width="2.5" stroke-linejoin="round"/>
+                    <polygon points="74,32 84,16 86,36" fill="#f97316" stroke="#9a3412" stroke-width="2.5" stroke-linejoin="round"/>
+                    <ellipse cx="74" cy="40" rx="16" ry="13" fill="#f97316" stroke="#9a3412" stroke-width="3"/>
+                    <path d="M58 44 Q74 56 90 44 L82 40 L74 44 L66 40 Z" fill="#ffffff"/>
+                    <circle cx="80" cy="36" r="2.8" fill="#1e293b"/>
+                    <circle cx="90" cy="41" r="3" fill="#1e293b"/>
+                </svg>`,
+
+                // ドラゴン（全身・大きな翼・しっぽ・4本足）
+                dragon: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 110 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M48 44 L26 16 L40 28 L46 14 L56 38 Z" fill="#fb7185" stroke="#881337" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M26 68 Q6 66 8 48 L14 54 Q16 64 30 62" fill="#e11d48" stroke="#881337" stroke-width="3" stroke-linejoin="round"/>
+                    <rect x="34" y="70" width="10" height="20" rx="4" fill="#be123c" stroke="#881337" stroke-width="2.5"/>
+                    <rect x="58" y="70" width="10" height="20" rx="4" fill="#be123c" stroke="#881337" stroke-width="2.5"/>
+                    <ellipse cx="52" cy="60" rx="26" ry="18" fill="#e11d48" stroke="#881337" stroke-width="3"/>
+                    <ellipse cx="54" cy="66" rx="18" ry="10" fill="#fde047"/>
+                    <path d="M68 48 Q74 36 82 32" stroke="#e11d48" stroke-width="18" stroke-linecap="round"/>
+                    <polygon points="78,22 76,8 84,18" fill="#fde047" stroke="#881337" stroke-width="2"/>
+                    <ellipse cx="86" cy="30" rx="16" ry="13" fill="#e11d48" stroke="#881337" stroke-width="3"/>
+                    <circle cx="91" cy="26" r="3.5" fill="#fef08a" stroke="#1e293b" stroke-width="1.5"/>
+                    <circle cx="98" cy="31" r="1.8" fill="#881337"/>
+                    <path d="M100 35 L108 32 L106 38 Z" fill="#fb923c"/>
+                </svg>`,
+
+                // ユニコーン（完全な全身！胴体・4本足・ひづめ・たてがみ・しっぽ・角）
+                unicorn: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 110 100" xmlns="http://www.w3.org/2000/svg">
+                    <!-- 虹色のしっぽ -->
+                    <path d="M26 56 Q8 52 10 74 Q18 68 24 62" fill="#f472b6" stroke="#9d174d" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M26 58 Q12 60 14 78 Q22 70 28 62" fill="#60a5fa"/>
+                    <!-- 後ろ足・前足（ひづめ付き） -->
+                    <rect x="30" y="64" width="9" height="24" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5"/>
+                    <rect x="30" y="83" width="9" height="6" rx="2" fill="#c084fc"/>
+                    <rect x="40" y="66" width="9" height="24" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5"/>
+                    <rect x="40" y="85" width="9" height="6" rx="2" fill="#c084fc"/>
+                    <rect x="58" y="66" width="9" height="24" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5"/>
+                    <rect x="58" y="85" width="9" height="6" rx="2" fill="#c084fc"/>
+                    <rect x="68" y="64" width="9" height="24" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5"/>
+                    <rect x="68" y="83" width="9" height="6" rx="2" fill="#c084fc"/>
+                    <!-- 胴体 -->
+                    <ellipse cx="52" cy="58" rx="27" ry="15" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+                    <!-- 首 -->
+                    <path d="M68 52 L74 30 L86 36 L76 58 Z" fill="#ffffff" stroke="#94a3b8" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- 虹色のたてがみ -->
+                    <path d="M72 30 Q60 36 62 46 Q68 42 74 36 Z" fill="#f472b6" stroke="#db2777" stroke-width="2"/>
+                    <path d="M70 38 Q58 46 62 56 Q70 50 74 44 Z" fill="#38bdf8"/>
+                    <!-- 金の角 -->
+                    <polygon points="84,26 98,10 88,30" fill="#facc15" stroke="#a16207" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- 顔 -->
+                    <ellipse cx="86" cy="34" rx="14" ry="10" transform="rotate(15 86 34)" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+                    <polygon points="78,26 80,18 85,25" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+                    <circle cx="88" cy="32" r="2.8" fill="#1e293b"/><circle cx="87" cy="31" r="1" fill="#fff"/>
+                    <ellipse cx="95" cy="37" rx="2" ry="1.5" fill="#fda4af"/>
+                </svg>`,
+
+                // フェニックス（全身・大きく広げた炎の翼・尾羽）
+                phoenix: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 110 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M48 64 L36 92 L46 82 L55 96 L64 82 L74 92 L62 64 Z" fill="#f97316" stroke="#9a3412" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M48 48 Q18 14 8 42 Q22 44 16 62 Q34 56 46 58 Z" fill="#ef4444" stroke="#991b1b" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M62 48 Q92 14 102 42 Q88 44 94 62 Q76 56 64 58 Z" fill="#ef4444" stroke="#991b1b" stroke-width="3" stroke-linejoin="round"/>
+                    <ellipse cx="55" cy="54" rx="16" ry="20" fill="#fb923c" stroke="#9a3412" stroke-width="3"/>
+                    <ellipse cx="55" cy="58" rx="10" ry="12" fill="#fde047"/>
+                    <path d="M50 30 Q46 14 55 24 Q64 14 60 30" fill="#facc15" stroke="#b45309" stroke-width="2.5" stroke-linejoin="round"/>
+                    <circle cx="55" cy="34" r="12" fill="#f97316" stroke="#9a3412" stroke-width="3"/>
+                    <circle cx="50" cy="32" r="2.8" fill="#1e293b"/>
+                    <circle cx="60" cy="32" r="2.8" fill="#1e293b"/>
+                    <polygon points="51,37 59,37 55,44" fill="#fde047" stroke="#a16207" stroke-width="2" stroke-linejoin="round"/>
+                </svg>`,
+
+                // かいじゅう（他の動物の約2倍の大きさ・迫力＆かわいさ）
+                kaiju: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                    <!-- しっぽ -->
+                    <path d="M28 84 Q4 80 8 54 Q18 66 34 72 Z" fill="#166534" stroke="#052e16" stroke-width="3.5" stroke-linejoin="round"/>
+                    <!-- 背びれ -->
+                    <polygon points="36,42 26,30 44,32" fill="#facc15" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>
+                    <polygon points="34,58 20,52 38,48" fill="#facc15" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>
+                    <polygon points="34,74 22,74 36,64" fill="#facc15" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- 足 -->
+                    <rect x="38" y="88" width="18" height="24" rx="7" fill="#15803d" stroke="#052e16" stroke-width="3.5"/>
+                    <rect x="64" y="88" width="18" height="24" rx="7" fill="#15803d" stroke="#052e16" stroke-width="3.5"/>
+                    <!-- 爪 -->
+                    <path d="M41 112 L44 106 L47 112 M50 112 L53 106" stroke="#fef9c3" stroke-width="2.5" stroke-linecap="round"/>
+                    <path d="M67 112 L70 106 L73 112 M76 112 L79 106" stroke="#fef9c3" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- 大きな胴体 -->
+                    <ellipse cx="60" cy="70" rx="33" ry="30" fill="#16a34a" stroke="#052e16" stroke-width="3.5"/>
+                    <ellipse cx="66" cy="74" rx="20" ry="20" fill="#86efac"/>
+                    <!-- 手 -->
+                    <ellipse cx="86" cy="64" rx="12" ry="7" transform="rotate(20 86 64)" fill="#15803d" stroke="#052e16" stroke-width="3"/>
+                    <!-- 大きな頭 -->
+                    <ellipse cx="66" cy="36" rx="26" ry="21" fill="#16a34a" stroke="#052e16" stroke-width="3.5"/>
+                    <!-- 角 -->
+                    <polygon points="50,18 44,4 58,15" fill="#fef08a" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- 強そうな目 -->
+                    <circle cx="74" cy="29" r="5.5" fill="#fef08a" stroke="#052e16" stroke-width="2"/>
+                    <circle cx="76" cy="29" r="2.5" fill="#052e16"/>
+                    <path d="M65 22 L80 26" stroke="#052e16" stroke-width="3.5" stroke-linecap="round"/>
+                    <!-- 大きな口とキバ -->
+                    <path d="M60 44 Q78 54 90 42 L88 38 Q76 44 60 40 Z" fill="#dc2626" stroke="#450a0a" stroke-width="2.5" stroke-linejoin="round"/>
+                    <polygon points="66,41 69,47 72,41" fill="#ffffff"/>
+                    <polygon points="78,41 81,47 84,41" fill="#ffffff"/>
+                </svg>`,
+
+                // スズメ（空を飛ぶ鳥・小）
+                sparrow: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M18 52 L6 42 L14 60 Z" fill="#92400e" stroke="#451a03" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M40 44 Q24 18 52 34 Z" fill="#b45309" stroke="#451a03" stroke-width="2.5" stroke-linejoin="round"/>
+                    <ellipse cx="48" cy="54" rx="28" ry="18" fill="#fef3c7" stroke="#78350f" stroke-width="3"/>
+                    <path d="M24 50 Q48 30 74 44 Q60 54 48 52 Q36 52 24 50 Z" fill="#b45309"/>
+                    <circle cx="72" cy="40" r="14" fill="#92400e" stroke="#451a03" stroke-width="3"/>
+                    <ellipse cx="74" cy="44" rx="9" ry="7" fill="#fef3c7"/>
+                    <circle cx="74" cy="45" r="2.8" fill="#1e293b"/>
+                    <circle cx="77" cy="37" r="2.8" fill="#1e293b"/>
+                    <polygon points="85,38 96,42 85,46" fill="#f59e0b" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
+                </svg>`,
+
+                // オウム（空を飛ぶ鳥・中）
+                parrot: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 60 L6 82 L18 78 L14 88 L30 66 Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M42 48 Q20 12 58 32 Z" fill="#22c55e" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+                    <ellipse cx="50" cy="56" rx="24" ry="18" transform="rotate(-18 50 56)" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>
+                    <path d="M36 54 Q52 40 62 56 Q48 68 36 54 Z" fill="#facc15" stroke="#854d0e" stroke-width="2"/>
+                    <circle cx="70" cy="36" r="14" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>
+                    <circle cx="73" cy="33" r="5" fill="#fef9c3"/>
+                    <circle cx="74" cy="33" r="2.5" fill="#1e293b"/>
+                    <path d="M82 32 Q95 34 88 48 Q84 42 81 40 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>
+                </svg>`,
+
+                // フクロウ（空を飛ぶ鳥・中）
+                owl: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M28 48 Q6 32 14 58 Q24 62 32 58 Z" fill="#78350f" stroke="#451a03" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M72 48 Q94 32 86 58 Q76 62 68 58 Z" fill="#78350f" stroke="#451a03" stroke-width="3" stroke-linejoin="round"/>
+                    <ellipse cx="50" cy="54" rx="25" ry="28" fill="#92400e" stroke="#451a03" stroke-width="3"/>
+                    <ellipse cx="50" cy="62" rx="16" ry="16" fill="#fef3c7"/>
+                    <polygon points="32,30 28,16 42,26" fill="#78350f" stroke="#451a03" stroke-width="2.5" stroke-linejoin="round"/>
+                    <polygon points="68,30 72,16 58,26" fill="#78350f" stroke="#451a03" stroke-width="2.5" stroke-linejoin="round"/>
+                    <circle cx="40" cy="38" r="9" fill="#fef08a" stroke="#451a03" stroke-width="2.5"/>
+                    <circle cx="60" cy="38" r="9" fill="#fef08a" stroke="#451a03" stroke-width="2.5"/>
+                    <circle cx="40" cy="38" r="4" fill="#1e293b"/>
+                    <circle cx="60" cy="38" r="4" fill="#1e293b"/>
+                    <polygon points="46,44 54,44 50,52" fill="#f59e0b" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
+                </svg>`,
+
+                // ワシ（空を飛ぶ鳥・レア）
+                eagle: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 110 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M46 52 Q12 10 4 38 Q22 44 18 58 Q36 52 46 56 Z" fill="#78350f" stroke="#451a03" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M64 52 Q98 10 106 38 Q88 44 92 58 Q74 52 64 56 Z" fill="#78350f" stroke="#451a03" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M46 66 L38 88 L55 82 L72 88 L64 66 Z" fill="#ffffff" stroke="#64748b" stroke-width="2.5" stroke-linejoin="round"/>
+                    <ellipse cx="55" cy="56" rx="18" ry="18" fill="#78350f" stroke="#451a03" stroke-width="3"/>
+                    <circle cx="55" cy="34" r="14" fill="#ffffff" stroke="#64748b" stroke-width="3"/>
+                    <circle cx="49" cy="32" r="2.8" fill="#1e293b"/>
+                    <circle cx="61" cy="32" r="2.8" fill="#1e293b"/>
+                    <path d="M46 28 L53 31 M64 28 L57 31" stroke="#451a03" stroke-width="2" stroke-linecap="round"/>
+                    <polygon points="50,36 60,36 55,46" fill="#facc15" stroke="#854d0e" stroke-width="2" stroke-linejoin="round"/>
+                </svg>`,
+
+                // そらとぶかいじゅう（プテラノドンの形・空を飛んで鳥を食べる）
+                pteranodon: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+                    <!-- 大きく広げた皮膜の翼 -->
+                    <path d="M52 46 Q24 8 4 28 Q20 38 14 58 Q36 52 50 56 Z" fill="#9333ea" stroke="#3b0764" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M68 46 Q96 8 116 28 Q100 38 106 58 Q84 52 70 56 Z" fill="#9333ea" stroke="#3b0764" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- 翼の骨 -->
+                    <path d="M52 46 L20 26 M68 46 L100 26" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- 胴体 -->
+                    <ellipse cx="60" cy="54" rx="14" ry="18" fill="#7e22ce" stroke="#3b0764" stroke-width="3"/>
+                    <!-- 後ろのトサカ（プテラノドンの特徴） -->
+                    <polygon points="52,32 24,14 56,22" fill="#a855f7" stroke="#3b0764" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- 頭 -->
+                    <ellipse cx="62" cy="34" rx="13" ry="10" fill="#7e22ce" stroke="#3b0764" stroke-width="3"/>
+                    <!-- 長く尖ったくちばし -->
+                    <polygon points="72,28 110,38 72,40" fill="#facc15" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- 強そうな目 -->
+                    <circle cx="66" cy="31" r="3.5" fill="#fef08a" stroke="#3b0764" stroke-width="1.5"/>
+                    <circle cx="67" cy="31" r="1.5" fill="#3b0764"/>
+                    <!-- 小さな足 -->
+                    <path d="M54 70 L50 82 M66 70 L70 82" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+                </svg>`,
+
+                // キンギョ（池を泳ぐ魚・小）
+                goldfish: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M24 40 L6 22 Q12 40 6 58 Z" fill="#fb923c" stroke="#c2410c" stroke-width="3" stroke-linejoin="round"/>
+                    <ellipse cx="52" cy="40" rx="28" ry="18" fill="#f97316" stroke="#c2410c" stroke-width="3"/>
+                    <path d="M44 22 Q54 10 64 24" fill="#fb923c" stroke="#c2410c" stroke-width="2.5" stroke-linejoin="round"/>
+                    <circle cx="68" cy="36" r="4" fill="#1e293b"/><circle cx="67" cy="35" r="1.5" fill="#fff"/>
+                    <path d="M52 40 Q44 48 38 42" stroke="#fed7aa" stroke-width="3" stroke-linecap="round" fill="none"/>
+                </svg>`,
+
+                // クマノミ（池を泳ぐ魚・中）
+                clownfish: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M24 40 L8 24 L10 56 Z" fill="#fb923c" stroke="#9a3412" stroke-width="3" stroke-linejoin="round"/>
+                    <ellipse cx="52" cy="40" rx="28" ry="17" fill="#f97316" stroke="#9a3412" stroke-width="3"/>
+                    <path d="M36 24 L42 56 M54 23 L58 57" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+                    <circle cx="70" cy="36" r="3.8" fill="#1e293b"/><circle cx="69" cy="35" r="1.2" fill="#fff"/>
+                </svg>`,
+
+                // イルカ（池を泳ぐ・レア）
+                dolphin: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 110 80" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 44 L8 30 Q14 44 8 58 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M52 24 Q60 6 70 24" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5" stroke-linejoin="round"/>
+                    <ellipse cx="56" cy="42" rx="34" ry="16" fill="#38bdf8" stroke="#0369a1" stroke-width="3"/>
+                    <path d="M88 42 L104 45 L88 49" fill="#38bdf8" stroke="#0369a1" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M40 52 Q58 56 76 50" stroke="#e0f2fe" stroke-width="5" stroke-linecap="round" fill="none"/>
+                    <circle cx="78" cy="37" r="3.2" fill="#0f172a"/><circle cx="77" cy="36" r="1.1" fill="#fff"/>
+                </svg>`,
+
+                // さかなのかいじゅう（サメ型・池の魚を食べる）
+                shark_kaiju: `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M24 46 L4 22 L12 46 L4 70 Z" fill="#475569" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+                    <polygon points="48,26 56,4 72,26" fill="#334155" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+                    <ellipse cx="62" cy="46" rx="40" ry="22" fill="#475569" stroke="#0f172a" stroke-width="3.5"/>
+                    <path d="M36 58 Q64 68 92 54" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round" fill="none"/>
+                    <polygon points="74,48 80,56 86,48 92,55 96,48" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+                    <circle cx="84" cy="36" r="4.5" fill="#fef08a" stroke="#0f172a" stroke-width="2"/>
+                    <circle cx="85" cy="36" r="2" fill="#0f172a"/>
+                </svg>`
+            };
+            return svgs[creatureId] || svgs.chick;
+        }
+
+        // 可愛いSVGのたまごを生成（大きさ・色・模様が違う）
+        const SMALL_EGG_PALETTES = [
+            { body: '#fbcfe8', stroke: '#db2777', dot: '#f472b6' }, // ピンク
+            { body: '#bae6fd', stroke: '#0284c7', dot: '#38bdf8' }, // みずいろ
+            { body: '#fef08a', stroke: '#ca8a04', dot: '#facc15' }, // レモン
+            { body: '#bbf7d0', stroke: '#16a34a', dot: '#4ade80' }, // ミント
+            { body: '#e9d5ff', stroke: '#7e22ce', dot: '#c084fc' }, // ラベンダー
+            { body: '#fed7aa', stroke: '#ea580c', dot: '#fb923c' }  // オレンジ
+        ];
+
+        function createEggSVG(tier, sizePx = 56, colorIdx = 0) {
+            if (tier === 'rare') {
+                // おおきな・レアなたまご（金色・キラキラ）
+                return `
+                <svg width="${sizePx * 1.18}" height="${sizePx * 1.32}" viewBox="0 0 60 72" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="goldEggGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fef08a"/>
+                            <stop offset="50%" stop-color="#facc15"/>
+                            <stop offset="100%" stop-color="#ca8a04"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="30" cy="39" rx="24" ry="29" fill="url(#goldEggGrad)" stroke="#a16207" stroke-width="3"/>
+                    <path d="M18 32 L25 22 L32 34 L39 20 L46 34" fill="none" stroke="#fff7ed" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+                    <circle cx="20" cy="48" r="4" fill="#fef9c3" opacity="0.9"/>
+                    <circle cx="40" cy="45" r="5" fill="#fef9c3" opacity="0.9"/>
+                    <circle cx="23" cy="24" r="3" fill="#ffffff" opacity="0.8"/>
+                </svg>`;
+            } else if (tier === 'medium') {
+                // みどりのたまご（中サイズ・水玉もよう）
+                return `
+                <svg width="${sizePx}" height="${sizePx * 1.15}" viewBox="0 0 60 72" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="30" cy="40" rx="21" ry="26" fill="#86efac" stroke="#15803d" stroke-width="3"/>
+                    <circle cx="22" cy="33" r="4.5" fill="#22c55e"/>
+                    <circle cx="38" cy="42" r="5.5" fill="#22c55e"/>
+                    <circle cx="24" cy="52" r="3.5" fill="#22c55e"/>
+                    <ellipse cx="22" cy="25" rx="4" ry="2.5" transform="rotate(-30 22 25)" fill="#ffffff" opacity="0.7"/>
+                </svg>`;
+            } else {
+                // ちいさなたまご（カラフルな色・ドット模様）
+                const pal = SMALL_EGG_PALETTES[colorIdx % SMALL_EGG_PALETTES.length];
+                return `
+                <svg width="${sizePx * 0.85}" height="${sizePx * 0.98}" viewBox="0 0 60 72" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="30" cy="42" rx="19" ry="23" fill="${pal.body}" stroke="${pal.stroke}" stroke-width="3"/>
+                    <circle cx="36" cy="36" r="3.5" fill="${pal.dot}" opacity="0.85"/>
+                    <circle cx="22" cy="48" r="3" fill="${pal.dot}" opacity="0.85"/>
+                    <ellipse cx="23" cy="30" rx="3.5" ry="2" transform="rotate(-25 23 30)" fill="#ffffff" opacity="0.8"/>
+                </svg>`;
+            }
+        }
+
+        function createEggByDifficulty(isHard) {
+            const r = Math.random();
+            let tier = 'small';
+            if (isHard) {
+                // くり上がりあり等、難しい問題ほど大きくてレアな卵が出やすい！
+                if (r < 0.40) tier = 'rare';
+                else if (r < 0.80) tier = 'medium';
+                else tier = 'small';
+            } else {
+                if (r < 0.12) tier = 'rare';
+                else if (r < 0.45) tier = 'medium';
+                else tier = 'small';
+            }
+            const colorIdx = Math.floor(Math.random() * SMALL_EGG_PALETTES.length);
+            return { id: nextId++, tier, colorIdx };
+        }
+
+        /* =========================================================
+           3. 牧場レベル・ゲーム状態（state）・DOM要素・トースト通知
+           ========================================================= */
+        const FARM_LEVELS = [
+            { cost: 0, sky: 'from-sky-300 via-sky-200 to-lime-300', ground: 'from-lime-400 to-green-500', decor: ['🌱', '🌼'] },
+            { cost: 50, sky: 'from-sky-300 via-cyan-100 to-lime-200', ground: 'from-lime-400 to-emerald-500', decor: ['🌱', '🌼', '🌷', '🌳'] },
+            { cost: 120, sky: 'from-sky-400 via-sky-100 to-amber-100', ground: 'from-emerald-400 to-green-600', decor: ['🌳', '🌸', '🌻', '🍄', '🦋'] },
+            { cost: 250, sky: 'from-indigo-300 via-pink-200 to-amber-100', ground: 'from-emerald-400 to-teal-600', decor: ['🌳', '🌸', '🌻', '🏡', '🌈', '🦋'] },
+            { cost: 450, sky: 'from-purple-300 via-pink-200 to-yellow-100', ground: 'from-teal-400 to-emerald-600', decor: ['🌳', '🏰', '🌈', '🌸', '🌻', '✨', '🦋', '🎈'] }
+        ];
+
+        let nextId = 1;
+        let nightAutoMorningTimer = null;
+        const state = {
+            coins: 0,
+            farmLevel: 1,
+            stage: 1, // 1〜5（全5ステージ）
+            kaijuDefeated: 0, // 怪獣を倒した数（5匹でステージクリア）
+            allCleared: false,
+            eggs: [],
+            selectedEggIds: [],
+            creatures: [],
+            dex: {},
+            items: {
+                balloon: 0,
+                lightning: 0,
+                net: 0,
+                unite: 0,
+                flute: 0,
+                rhythm: 0,
+                money: 0,
+                moon: 0,
+                sun: 0,
+                gacha: 0
+            },
+            pitfalls: [],
+            isNight: false,
+            fluteActiveUntil: 0,
+            fluteDir: 1,
+            marchAngle: 0,
+            marchTrail: [],
+            rhythmActiveUntil: 0,
+            selectingUniteTarget: false,
+            uniteAnimating: false,
+            calcSide: 'right', // 'right' | 'left'（初期設定は右）
+            isFarmFullscreen: false,
+            currentTheme: 'default',
+            ownedThemes: ['default'],
+            ownedDecors: [],
+            ownedAccessories: [],
+            equippedAccessory: null,
+            activeShopTab: 'items',
+            currentQ: { a: 0, b: 0, ans: 0, isHard: false },
+            inputStr: ''
+        };
+
+        // DOM要素の取得
+        const elCoin = document.getElementById('coin-count');
+        const elStageNum = document.getElementById('stage-num');
+        const elKaijuDefeated = document.getElementById('kaiju-defeated-count');
+        const elHeaderCreatureCount = document.getElementById('header-creature-count');
+        const elFarmLevel = document.getElementById('farm-level');
+        const elNumA = document.getElementById('num-a');
+        const elNumB = document.getElementById('num-b');
+        const elAnswerBox = document.getElementById('answer-box');
+        const elFeedback = document.getElementById('feedback-msg');
+        const elEggCount = document.getElementById('egg-count');
+        const elEggTray = document.getElementById('egg-tray');
+        const elFarmContainer = document.getElementById('farm-container');
+        const elFarmGround = document.getElementById('farm-ground');
+        const elFarmDecor = document.getElementById('farm-decorations');
+        const elCreaturesLayer = document.getElementById('creatures-layer');
+        const elCreatureTotal = document.getElementById('creature-total');
+        const elFarmFx = document.getElementById('farm-fx');
+        const elItemsBar = document.getElementById('items-bar');
+        const elSkyCloud1 = document.getElementById('sky-cloud-1');
+        const elSkyCloud2 = document.getElementById('sky-cloud-2');
+        const elSkySun = document.getElementById('sky-sun');
+        const elSkyNightLayer = document.getElementById('sky-night-layer');
+        const elSpaceOverlay = document.getElementById('space-overlay');
+        const elFluteTimerBadge = document.getElementById('flute-timer-badge');
+        const elFluteSec = document.getElementById('flute-sec');
+        const elRhythmTimerBadge = document.getElementById('rhythm-timer-badge');
+        const elRhythmSec = document.getElementById('rhythm-sec');
+        const elPitfallsLayer = document.getElementById('pitfalls-layer');
+        const elHatchModal = document.getElementById('hatch-modal');
+        const elHatchGrid = document.getElementById('hatch-eggs-grid');
+        const elSelectedCount = document.getElementById('selected-count');
+        const elBtnHatchGo = document.getElementById('btn-hatch-go');
+        const elResultModal = document.getElementById('result-modal');
+        const elBornList = document.getElementById('born-list');
+        const elEarnedCoins = document.getElementById('earned-coins');
+        const elBtnResultClose = document.getElementById('btn-result-close');
+        const elCertModal = document.getElementById('cert-modal');
+        const elCertBadgeText = document.getElementById('cert-badge-text');
+        const elCertStageIcons = document.getElementById('cert-stage-icons');
+        const elCertPraiseTitle = document.getElementById('cert-praise-title');
+        const elCertPraiseBody = document.getElementById('cert-praise-body');
+        const elCertCoins = document.getElementById('cert-coins');
+        const elCertNextInfo = document.getElementById('cert-next-info');
+        const elBtnCertNext = document.getElementById('btn-cert-next');
+        const elBtnCertSave = document.getElementById('btn-cert-save');
+        const elCertCard = document.getElementById('cert-card');
+        const elGachaModal = document.getElementById('gacha-modal');
+        const elGachaModalContent = document.getElementById('gacha-modal-content');
+        const elToast = document.getElementById('toast');
+        const elFarmPane = document.getElementById('farm-pane');
+        const elCalcPane = document.getElementById('calc-pane');
+        const elEggTraySection = document.getElementById('egg-tray-section');
+        const elBtnToggleLayout = document.getElementById('btn-toggle-layout');
+        const elLayoutLabel = document.getElementById('layout-label');
+        const elBtnToggleFullscreen = document.getElementById('btn-toggle-fullscreen');
+        const elFullscreenIcon = document.getElementById('fullscreen-icon');
+        const elFullscreenLabel = document.getElementById('fullscreen-label');
+        const elBattleModal = document.getElementById('battle-modal');
+        const elBattleK1 = document.getElementById('battle-k1');
+        const elBattleK2 = document.getElementById('battle-k2');
+        const elBattleRemain = document.getElementById('battle-remain');
+        const elBattleQuestion = document.getElementById('battle-question');
+        const elBattleFeedback = document.getElementById('battle-feedback');
+
+        let toastTimer = null;
+        function showToast(msg) {
+            elToast.textContent = msg;
+            elToast.classList.remove('opacity-0');
+            elToast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                elToast.classList.remove('opacity-100');
+                elToast.classList.add('opacity-0');
+            }, 1800);
+        }
+
+        /* =========================================================
+           6. 問題生成と解答チェック
+           ========================================================= */
+        let questionDeck = [];
+
+        function shuffleQuestionDeck() {
+            questionDeck = [];
+            for (let a = 1; a <= 9; a++) {
+                for (let b = 1; b <= 9; b++) {
+                    questionDeck.push({ a, b });
+                }
+            }
+            // フィッシャー・イェーツ法でランダムにシャッフル
+            for (let i = questionDeck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = questionDeck[i];
+                questionDeck[i] = questionDeck[j];
+                questionDeck[j] = tmp;
+            }
+        }
+
+        function generateQuestion() {
+            // 1〜9 + 1〜9 の全81パターンを一巡するまで同じ問題を出さない
+            if (questionDeck.length === 0) {
+                shuffleQuestionDeck();
+            }
+            const { a, b } = questionDeck.pop();
+            const ans = a + b;
+            const isHard = ans >= 11; // くり上がりありをむずかしい判定に
+
+            state.currentQ = { a, b, ans, isHard };
+            state.inputStr = '';
+
+            elNumA.textContent = a;
+            elNumB.textContent = b;
+            elAnswerBox.textContent = '?';
+            elAnswerBox.className = 'min-w-[4.5rem] sm:min-w-[5.5rem] h-14 sm:h-16 bg-white border-4 border-amber-400 rounded-2xl flex items-center justify-center text-4xl sm:text-5xl font-black text-amber-600 shadow-inner';
+        }
+
+        function updateInputDisplay() {
+            elAnswerBox.textContent = state.inputStr === '' ? '?' : state.inputStr;
+        }
+
+        function checkAnswer() {
+            if (state.inputStr === '') {
+                showToast('すうじボタンを おしてね！');
+                return;
+            }
+            const userVal = parseInt(state.inputStr, 10);
+            if (userVal === state.currentQ.ans) {
+                // 正解！
+                sfx.correct();
+                const newEgg = createEggByDifficulty(state.currentQ.isHard);
+                state.eggs.push(newEgg);
+
+                const tierLabel = newEgg.tier === 'rare' ? 'レアなたまご✨' : (newEgg.tier === 'medium' ? 'みどりのたまご' : 'ちいさなたまご');
+                elFeedback.textContent = `🎉 せいかい！ ${tierLabel}を ゲットしたよ！`;
+                elFeedback.className = 'h-7 mt-1.5 text-sm sm:text-base font-black text-center text-emerald-600';
+
+                renderEggTray();
+
+                if (state.eggs.length >= 10) {
+                    // 10個たまったら少しだけ間を置いてふ化タイムへ！
+                    setTimeout(() => {
+                        openHatchModal();
+                    }, 550);
+                } else {
+                    setTimeout(() => {
+                        generateQuestion();
+                        elFeedback.textContent = 'つぎの もんだいも がんばろう！';
+                        elFeedback.className = 'h-7 mt-1.5 text-sm sm:text-base font-bold text-center text-slate-600';
+                    }, 650);
+                }
+            } else {
+                // 不正解（卵はゲットできない）
+                sfx.wrong();
+                elFeedback.textContent = 'おしい！ もういちど やってみよう！';
+                elFeedback.className = 'h-7 mt-1.5 text-sm sm:text-base font-black text-center text-rose-500';
+                state.inputStr = '';
+                updateInputDisplay();
+                elAnswerBox.classList.add('border-rose-400', 'bg-rose-50');
+                setTimeout(() => {
+                    elAnswerBox.classList.remove('border-rose-400', 'bg-rose-50');
+                }, 400);
+            }
+        }
+
+        // いずれかのウィンドウ（モーダル）が開いているか判定
+        function isAnyModalOpen() {
+            const modals = [elHatchModal, elResultModal, elCertModal, elGachaModal, elBattleModal];
+            return modals.some(m => m && !m.classList.contains('hidden'));
+        }
+
+        /* =========================================================
+           7. たまごトレイ描画
+           ========================================================= */
+        function renderEggTray() {
+            elEggCount.textContent = state.eggs.length;
+            elEggTray.innerHTML = '';
+
+            for (let i = 0; i < 10; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'w-full h-11 sm:h-12 bg-white/80 rounded-lg border-2 border-dashed border-amber-300 flex items-center justify-center relative';
+
+                if (i < state.eggs.length) {
+                    const egg = state.eggs[i];
+                    slot.classList.remove('border-dashed');
+                    slot.classList.add('border-amber-400', 'bg-white', 'shadow-sm');
+                    const eggWrap = document.createElement('div');
+                    eggWrap.className = i === state.eggs.length - 1 ? 'egg-pop' : '';
+                    eggWrap.innerHTML = createEggSVG(egg.tier, 28, egg.colorIdx || 0);
+                    slot.appendChild(eggWrap);
+                } else {
+                    const numHint = document.createElement('span');
+                    numHint.className = 'text-amber-200 font-black text-xs';
+                    numHint.textContent = i + 1;
+                    slot.appendChild(numHint);
+                }
+
+                elEggTray.appendChild(slot);
+            }
+        }
+
+        /* =========================================================
+           8. ふ化タイム（2個〜5個えらんでうまれさせる）
+           ========================================================= */
+        function openHatchModal() {
+            state.selectedEggIds = [];
+            renderHatchGrid();
+            updateHatchButton();
+            elHatchModal.classList.remove('hidden');
+            elHatchModal.classList.add('flex');
+        }
+
+        function renderHatchGrid() {
+            elHatchGrid.innerHTML = '';
+            state.eggs.forEach((egg) => {
+                const isSelected = state.selectedEggIds.includes(egg.id);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full h-20 sm:h-24 rounded-2xl flex items-center justify-center transition-all duration-200 border-4 ${
+                    isSelected
+                        ? 'bg-amber-100 border-amber-400 egg-selected'
+                        : 'bg-white/90 border-amber-200 hover:border-amber-300 hover:scale-105'
+                }`;
+                btn.innerHTML = `<div class="${isSelected ? 'egg-wobble' : ''}">${createEggSVG(egg.tier, 52, egg.colorIdx || 0)}</div>`;
+
+                btn.addEventListener('click', () => {
+                    toggleEggSelection(egg.id);
+                });
+
+                elHatchGrid.appendChild(btn);
+            });
+        }
+
+        function toggleEggSelection(eggId) {
+            sfx.click();
+            const idx = state.selectedEggIds.indexOf(eggId);
+            if (idx >= 0) {
+                state.selectedEggIds.splice(idx, 1);
+            } else {
+                if (state.selectedEggIds.length >= 5) {
+                    return;
+                }
+                state.selectedEggIds.push(eggId);
+            }
+            renderHatchGrid();
+            updateHatchButton();
+
+            // 5個選んだら自動でふかさせる！
+            if (state.selectedEggIds.length === 5) {
+                setTimeout(() => {
+                    if (state.selectedEggIds.length === 5) {
+                        hatchSelectedEggs();
+                    }
+                }, 350);
+            }
+        }
+
+        function updateHatchButton() {
+            const count = state.selectedEggIds.length;
+            elSelectedCount.textContent = count;
+            if (count === 5) {
+                elBtnHatchGo.disabled = false;
+                elBtnHatchGo.textContent = '✨ うまれさせる！ ✨';
+                elBtnHatchGo.className = 'pop-btn w-full sm:w-auto px-8 py-3 rounded-2xl text-xl sm:text-2xl font-black text-white bg-emerald-500 hover:bg-emerald-600 shadow-[0_4px_0_#047857] cursor-pointer transition-colors';
+            } else {
+                elBtnHatchGo.disabled = true;
+                elBtnHatchGo.textContent = `✨ あと ${5 - count}こ えらんでね！ ✨`;
+                elBtnHatchGo.className = 'pop-btn w-full sm:w-auto px-8 py-3 rounded-2xl text-xl sm:text-2xl font-black text-white bg-slate-300 shadow-[0_4px_0_#94a3b8] cursor-not-allowed transition-colors';
+            }
+        }
+
+        function hatchSelectedEggs() {
+            sfx.hatch();
+            const chosenEggs = state.eggs.filter(e => state.selectedEggIds.includes(e.id));
+            // 選ばなかった残りの卵はそのままトレイに残す！
+            state.eggs = state.eggs.filter(e => !state.selectedEggIds.includes(e.id));
+
+            let earnedTotal = 0;
+            elBornList.innerHTML = '';
+
+            chosenEggs.forEach(egg => {
+                // 一定確率でアイテムが出る！
+                if (Math.random() < 0.30) {
+                    const itemObj = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+                    state.items[itemObj.id] = (state.items[itemObj.id] || 0) + 1;
+
+                    const card = document.createElement('div');
+                    card.className = 'bg-purple-50 border-4 border-purple-300 rounded-2xl p-3 flex flex-col items-center gap-1 shadow-md min-w-[110px] egg-pop';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-center h-20 text-5xl">${itemObj.icon}</div>
+                        <span class="font-black text-purple-800 text-sm sm:text-base">${itemObj.name}</span>
+                        <span class="text-xs font-bold text-white bg-purple-500 px-2 py-0.5 rounded-full">アイテムゲット！</span>
+                    `;
+                    elBornList.appendChild(card);
+                    return;
+                }
+
+                const pool = CREATURES.filter(c => c.tier === egg.tier);
+                let creature;
+                // みどりのたまごは30%、金のたまごは20%で、陸・空・魚の3種類の怪獣が出る
+                const kaijuPool = CREATURES.filter(c => c.isKaiju);
+                if (egg.tier === 'medium' && Math.random() < 0.30) {
+                    creature = kaijuPool[Math.floor(Math.random() * kaijuPool.length)];
+                } else if (egg.tier === 'rare' && Math.random() < 0.20) {
+                    creature = kaijuPool[Math.floor(Math.random() * kaijuPool.length)];
+                } else {
+                    creature = pool[Math.floor(Math.random() * pool.length)];
+                }
+                earnedTotal += creature.coins;
+                state.dex[creature.id] = (state.dex[creature.id] || 0) + 1;
+                // 牧場に追加（魚は右の池、鳥は空エリア、地上動物・怪獣は草原エリア、フクロウは昼なら木に止まる）
+                const isOwl = creature.id === 'owl';
+                const x = creature.isFish
+                    ? (78 + Math.random() * 13)
+                    : (isOwl && !state.isNight
+                        ? (11 + Math.random() * 4)
+                        : (creature.isKaiju ? (12 + Math.random() * 52) : (6 + Math.random() * 62)));
+                const y = creature.isFish
+                    ? (52 + Math.random() * 28)
+                    : (isOwl && !state.isNight
+                        ? 36
+                        : (creature.isBird
+                            ? (8 + Math.random() * 26)
+                            : (creature.isKaiju ? (32 + Math.random() * 34) : (38 + Math.random() * 44))));
+                state.creatures.push({
+                    id: nextId++,
+                    creatureId: creature.id,
+                    x, y
+                });
+
+                // 結果カード生成
+                const previewSize = creature.isKaiju ? 82 : creature.sizePx;
+                const card = document.createElement('div');
+                card.className = `bg-white border-4 ${creature.isKaiju ? 'border-rose-400 bg-rose-50' : 'border-amber-300'} rounded-2xl p-3 flex flex-col items-center gap-1 shadow-md min-w-[110px] egg-pop`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-center h-20">${getCreatureSVG(creature.id, previewSize)}</div>
+                    <span class="font-black text-slate-800 text-sm sm:text-base">${creature.name}</span>
+                    <span class="text-xs font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">+${creature.coins}えん</span>
+                `;
+                elBornList.appendChild(card);
+            });
+
+            state.coins += earnedTotal;
+            elEarnedCoins.textContent = earnedTotal;
+
+            // 画面更新
+            updateHeaderStats();
+            renderItemsBar();
+            renderEggTray();
+            renderFarmCreatures();
+            checkStageClear();
+
+            // モーダル切り替え
+            elHatchModal.classList.add('hidden');
+            elHatchModal.classList.remove('flex');
+            elResultModal.classList.remove('hidden');
+            elResultModal.classList.add('flex');
+
+            setTimeout(() => sfx.coin(), 250);
+        }
+
+        /* =========================================================
+           9. 牧場レンダリング＆拡張
+           ========================================================= */
+        const CREATURE_VOICES = {
+            chick: 'ピヨピヨ♪',
+            duck: 'グワッグワッ',
+            penguin: 'ペンペン！',
+            sparrow: 'チュンチュン♪',
+            turtle: 'のっそり…',
+            lizard: 'ペロッ',
+            snake: 'シャーッ',
+            fox: 'コンコン！',
+            parrot: 'オハヨー！',
+            owl: 'ホーホー',
+            kaiju: 'ガオオオォ！',
+            pteranodon: 'ギエエエェ！',
+            goldfish: 'プクプク♪',
+            clownfish: 'スイスイ♪',
+            dolphin: 'キュイーン！',
+            shark_kaiju: 'ガブガブッ！',
+            dragon: 'ガオーッ！',
+            unicorn: 'ヒヒーン✨',
+            phoenix: 'ピィーッ🔥',
+            eagle: 'ピィーーッ！'
+        };
+
+        // よるのフクロウのだじゃれ（10しゅるい・ひらがなとカタカナのみ）
+        const OWL_DAJARE = [
+            'ふとんが ふっとんだ！',
+            'アルミカン の うえにある みかん！',
+            'ねこが ねころんだ！',
+            'カレーは かれー！',
+            'パンダが たべた パンだ！',
+            'イルカは ここに いるか？',
+            'サイが おちて「サイ」っていった！',
+            'バナナを たべるのは バナ〜ナ？',
+            'カエルが かえる！',
+            'ダチョウが たべた だんごは ダチョウだい！'
+        ];
+
+        function renderFarmBackground() {
+            const theme = FARM_THEMES.find(t => t.id === state.currentTheme) || FARM_THEMES[0];
+            if (state.isNight) {
+                elFarmContainer.className = 'relative flex-1 min-h-0 w-full rounded-2xl overflow-hidden shadow-lg border-4 border-white transition-all duration-700 bg-gradient-to-b from-indigo-950 via-slate-900 to-indigo-900';
+                elFarmGround.className = 'absolute bottom-0 left-0 right-0 h-3/5 bg-gradient-to-b from-emerald-950 to-slate-900 rounded-t-[40%] transition-colors duration-700';
+                elSkySun.classList.add('opacity-0');
+                elSkyCloud1.classList.add('opacity-20');
+                elSkyCloud2.classList.add('opacity-20');
+                elSkyNightLayer.classList.remove('opacity-0');
+            } else {
+                elFarmContainer.className = `relative flex-1 min-h-0 w-full rounded-2xl overflow-hidden shadow-lg border-4 border-white transition-all duration-700 bg-gradient-to-b ${theme.sky}`;
+                elFarmGround.className = `absolute bottom-0 left-0 right-0 h-3/5 bg-gradient-to-b ${theme.ground} rounded-t-[40%] transition-colors duration-700`;
+                elSkySun.classList.remove('opacity-0');
+                elSkyCloud1.classList.remove('opacity-20');
+                elSkyCloud2.classList.remove('opacity-20');
+                elSkyNightLayer.classList.add('opacity-0');
+            }
+
+            elFarmDecor.innerHTML = '';
+            // 購入したデコレーションを表示
+            state.ownedDecors.forEach(decorId => {
+                const d = DECOR_ITEMS.find(item => item.id === decorId);
+                if (!d) return;
+                const span = document.createElement('span');
+                span.className = `absolute text-3xl sm:text-5xl ${state.isNight && d.id !== 'lights' ? 'opacity-50' : 'opacity-95'} select-none drop-shadow`;
+                span.style.left = d.left;
+                span.style.top = d.top;
+                span.innerHTML = d.icon;
+                elFarmDecor.appendChild(span);
+            });
+        }
+
+        function spawnFarmFx(xPercent, yPercent, text, colorClass = 'text-rose-500') {
+            const fx = document.createElement('div');
+            fx.className = `float-up absolute text-sm sm:text-base font-black ${colorClass} pointer-events-none whitespace-nowrap drop-shadow`;
+            fx.style.left = `${xPercent}%`;
+            fx.style.top = `calc(${yPercent}% - 22px)`;
+            fx.textContent = text;
+            elFarmFx.appendChild(fx);
+            setTimeout(() => fx.remove(), 1000);
+        }
+
+        function renderFarmCreatures() {
+            elCreaturesLayer.innerHTML = '';
+            elCreatureTotal.textContent = state.creatures.length;
+
+            // 多すぎると画面が重くなるため、表示は最新30匹まで
+            const displayList = state.creatures.slice(-30);
+            displayList.forEach(item => {
+                const c = CREATURES.find(cr => cr.id === item.creatureId);
+                if (!c) return;
+                const el = document.createElement('div');
+                el.className = 'creature-sprite select-none';
+                el.style.left = `${item.x}%`;
+                el.style.top = `${item.y}%`;
+                if (c.isKaiju) el.style.zIndex = '15';
+                el.dataset.id = item.id;
+                el.title = c.name;
+                const isOwl = c.id === 'owl';
+                const isSleeping = isOwl ? !state.isNight : state.isNight;
+                const shouldFloatBird = c.isBird && !isSleeping;
+                const isDancing = state.rhythmActiveUntil > Date.now() && !isSleeping;
+                const scaleFactor = item.fedScale || 1;
+                const accObj = state.equippedAccessory ? ACCESSORIES.find(a => a.id === state.equippedAccessory) : null;
+                const accHtml = accObj && !c.isKaiju ? `<span class="absolute -top-3 left-1/2 -translate-x-1/2 text-lg pointer-events-none drop-shadow">${accObj.icon}</span>` : '';
+                const redBadge = item.isRed ? `<span class="absolute -top-3 -right-2 text-lg pointer-events-none animate-pulse">🔥</span>` : '';
+                if (item.isRed) el.classList.add('red-kaiju-aura');
+                el.innerHTML = `<div class="${isDancing ? 'dance-active' : (shouldFloatBird ? 'bird-inner' : '')}" style="position:relative; transform:scale(${scaleFactor * (item.isRed ? 1.18 : 1)});">${accHtml}${redBadge}${getCreatureSVG(c.id, c.sizePx)}</div>${isSleeping ? '<span class="zzz-bubble">ZZZ</span>' : ''}`;
+                let isDragging = false;
+                let moved = false;
+                let startX = 0, startY = 0;
+                let offsetX = 0, offsetY = 0;
+
+                const onPointerDown = (e) => {
+                    isDragging = true;
+                    moved = false;
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    const rect = el.getBoundingClientRect();
+                    offsetX = e.clientX - rect.left;
+                    offsetY = e.clientY - rect.top;
+                    el.classList.add('dragging');
+                    el.setPointerCapture(e.pointerId);
+                    e.preventDefault();
+                    e.stopPropagation();
+                };
+
+                const onPointerMove = (e) => {
+                    if (!isDragging) return;
+                    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+                        moved = true;
+                    }
+                    const layerRect = elCreaturesLayer.getBoundingClientRect();
+                    const rawX = ((e.clientX - layerRect.left - offsetX) / layerRect.width) * 100;
+                    const rawY = ((e.clientY - layerRect.top - offsetY) / layerRect.height) * 100;
+                    // すべての怪獣（陸・空・池）は牧場内のどこへでも自由にドラッグできる
+                    const newX = (!c.isKaiju && c.isFish)
+                        ? Math.max(76, Math.min(91, rawX))
+                        : Math.max(2, Math.min(c.isKaiju ? 88 : 92, rawX));
+                    const minY = c.isKaiju ? 4 : (c.isFish ? 52 : (c.isBird ? 4 : 34));
+                    const maxY = c.isKaiju ? 82 : (c.isFish ? 80 : (c.isBird ? 36 : 86));
+                    const newY = Math.max(minY, Math.min(maxY, rawY));
+                    item.x = newX;
+                    item.y = newY;
+                    el.style.left = `${newX}%`;
+                    el.style.top = `${newY}%`;
+                };
+
+                const onPointerUp = (e) => {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    el.classList.remove('dragging');
+                    try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+
+                    // 「だんけつ」のターゲット選択モード中なら、選んだ怪獣を追い出す！
+                    if (state.selectingUniteTarget && c.isKaiju && !moved) {
+                        state.selectingUniteTarget = false;
+                        executeUniteOnTarget(item);
+                        return;
+                    }
+
+                    // 怪獣をドラッグして落とし穴の上で離したら落とす！
+                    if (c.isKaiju && !c.isBird && !c.isFish && moved && state.pitfalls.length > 0) {
+                        const kRect = el.getBoundingClientRect();
+                        const kCenterX = kRect.left + kRect.width / 2;
+                        const kBottomY = kRect.bottom - 14;
+                        const holeIdx = state.pitfalls.findIndex(h => {
+                            const hEl = elPitfallsLayer.querySelector(`.pitfall-hole[data-id="${h.id}"]`);
+                            if (!hEl) return false;
+                            const hRect = hEl.getBoundingClientRect();
+                            return kCenterX >= hRect.left - 18 && kCenterX <= hRect.right + 18 && kBottomY >= hRect.top - 24 && kBottomY <= hRect.bottom + 24;
+                        });
+                        if (holeIdx !== -1) {
+                            dropKaijuIntoHole(item, el, state.pitfalls[holeIdx]);
+                            return;
+                        }
+                    }
+
+                    // 怪獣同士をドラッグで重ねたら「10の合成」バトルウィンドウを開く！（普通同士の同種は合体へ）
+                    if (c.isKaiju && moved) {
+                        const myRect = el.getBoundingClientRect();
+                        const otherKaiju = state.creatures.find(other => {
+                            if (other.id === item.id) return false;
+                            const oDef = CREATURES.find(d => d.id === other.creatureId);
+                            if (!oDef || !oDef.isKaiju) return false;
+                            // 同じ種類の普通の怪獣同士は合体優先のため除外
+                            if (other.creatureId === item.creatureId && !other.isRed && !item.isRed) return false;
+                            const oEl = elCreaturesLayer.querySelector(`.creature-sprite[data-id="${other.id}"]`);
+                            if (!oEl) return false;
+                            const oRect = oEl.getBoundingClientRect();
+                            return !(myRect.right < oRect.left || myRect.left > oRect.right || myRect.bottom < oRect.top || myRect.top > oRect.bottom);
+                        });
+                        if (otherKaiju) {
+                            openBattleModal(item, otherKaiju);
+                            return;
+                        }
+                    }
+
+                    if (!moved) {
+                        sfx.click();
+                        const voice = (c.id === 'owl' && state.isNight)
+                            ? OWL_DAJARE[Math.floor(Math.random() * OWL_DAJARE.length)]
+                            : (CREATURE_VOICES[c.id] || '♪');
+                        spawnFarmFx(item.x, item.y, voice, c.isKaiju ? 'text-rose-600' : 'text-sky-600');
+                    }
+                };
+
+                el.addEventListener('pointerdown', onPointerDown);
+                el.addEventListener('pointermove', onPointerMove);
+                el.addEventListener('pointerup', onPointerUp);
+                el.addEventListener('pointercancel', onPointerUp);
+
+                elCreaturesLayer.appendChild(el);
+            });
+        }
+
+        // 赤い怪獣なら普通の怪獣1匹に戻し、普通の怪獣なら倒して500円ゲット（元に戻った場合は計上しない）
+        function defeatOrDowngradeKaiju(target) {
+            const idx = state.creatures.findIndex(cr => cr.id === target.id);
+            if (idx === -1) return;
+            if (state.creatures[idx].isRed) {
+                state.creatures[idx].isRed = false;
+                spawnFarmFx(target.x, target.y, '✨ ふつうの かいじゅうに もどった！', 'text-amber-500');
+                showToast('あかい かいじゅうが ふつうの かいじゅうに もどったよ！');
+            } else {
+                state.creatures.splice(idx, 1);
+                state.coins += 500;
+                sfx.coin();
+                recordKaijuDefeat(1);
+            }
+        }
+
+        // 「だんけつ」実行：みんなで集まり → すき間なく担ぎ上げて左端まで運んで → 左斜め上に放り投げる！
+        function executeUniteOnTarget(target) {
+            state.items.unite = Math.max(0, (state.items.unite || 0) - 1);
+            state.uniteAnimating = true;
+            renderItemsBar();
+
+            const helpers = state.creatures.filter(cr => {
+                const d = CREATURES.find(c => c.id === cr.creatureId);
+                return d && !d.isKaiju;
+            });
+            const kEl = elCreaturesLayer.querySelector(`.creature-sprite[data-id="${target.id}"]`);
+            const helperEls = helpers.map(h => elCreaturesLayer.querySelector(`.creature-sprite[data-id="${h.id}"]`)).filter(Boolean);
+
+            sfx.flute();
+            // 1. タップした怪獣はその場にピタッと固定（ダンス中でも動かさない）
+            if (kEl) {
+                kEl.style.transition = 'none';
+                kEl.style.left = `${target.x}%`;
+                kEl.style.top = `${target.y}%`;
+                const inner = kEl.querySelector('.dance-active, .bird-inner');
+                if (inner) {
+                    inner.classList.remove('dance-active', 'bird-inner');
+                }
+            }
+
+            // すべての生き物が怪獣の足元・すぐそば（すき間なし）に集合（怪獣より手前に表示して見やすくする）
+            const helperY = Math.min(86, target.y + 12);
+            helperEls.forEach((hEl, idx) => {
+                const spreadX = helperEls.length <= 1 ? 0 : ((idx / (helperEls.length - 1)) - 0.5) * 10;
+                const hx = Math.max(2, Math.min(88, target.x + spreadX));
+                hEl.style.transition = 'left 2.5s ease-in-out, top 2.5s ease-in-out';
+                hEl.style.zIndex = '25';
+                hEl.style.left = `${hx}%`;
+                hEl.style.top = `${helperY}%`;
+            });
+
+            // 2. 生き物たちが全員集まりきってから（3秒後）、怪獣を担ぎ上げて左端（6%）へ一緒に移動！
+            setTimeout(() => {
+                const destX = 6;
+                const carryY = Math.max(12, target.y - 4);
+                const destHelperY = Math.min(86, carryY + 12);
+
+                if (kEl) {
+                    kEl.style.transition = 'left 1.15s ease-in-out, top 1.15s ease-in-out';
+                    kEl.style.left = `${destX}%`;
+                    kEl.style.top = `${carryY}%`;
+                }
+                helperEls.forEach((hEl, idx) => {
+                    const spreadX = helperEls.length <= 1 ? 0 : ((idx / (helperEls.length - 1)) - 0.5) * 10;
+                    hEl.style.transition = 'left 1.15s ease-in-out, top 1.15s ease-in-out';
+                    hEl.style.left = `${Math.max(2, destX + spreadX)}%`;
+                    hEl.style.top = `${destHelperY}%`;
+                });
+
+                // 3. 左端に着いたら、クローンを作って左斜め上に回転しながら確実に投げ捨てる！
+                setTimeout(() => {
+                    sfx.tornado();
+                    spawnFarmFx(destX + 4, Math.max(12, carryY - 8), '🚀 えいっ！ ポイッ！', 'text-rose-500');
+
+                    if (kEl) {
+                        const startLeft = `${destX}%`;
+                        const startTop = `${carryY}%`;
+                        const throwClone = kEl.cloneNode(true);
+                        throwClone.classList.remove('dragging', 'creature-sprite');
+                        throwClone.style.position = 'absolute';
+                        throwClone.style.left = startLeft;
+                        throwClone.style.top = startTop;
+                        throwClone.style.transition = 'none';
+                        throwClone.style.transformOrigin = 'center center';
+                        throwClone.style.pointerEvents = 'none';
+                        throwClone.style.zIndex = '50';
+                        throwClone.style.margin = '0';
+
+                        // 元の怪獣を隠して、最前面のfxレイヤーにクローンを追加
+                        kEl.style.visibility = 'hidden';
+                        elFarmFx.appendChild(throwClone);
+
+                        const duration = 1150;
+                        const startTime = performance.now();
+
+                        function animateThrow(now) {
+                            const elapsed = now - startTime;
+                            const t = Math.min(1, elapsed / duration);
+                            // なめらかな放物線（最初少し上へ高く上がってから左上へ抜ける）
+                            const xOffset = 65 * t - 160 * (t * t);
+                            const yOffset = -230 * t + 35 * (t * t);
+                            const rotateDeg = -1080 * t; // 3回転！
+                            const scaleVal = Math.max(0.18, 1 - 0.82 * t);
+                            const opacityVal = t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.28);
+
+                            throwClone.style.transform = `translate(${xOffset}px, ${yOffset}px) scaleX(-1) rotate(${rotateDeg}deg) scale(${scaleVal})`;
+                            throwClone.style.opacity = String(opacityVal);
+
+                            if (t < 1) {
+                                requestAnimationFrame(animateThrow);
+                            } else {
+                                throwClone.remove();
+                            }
+                        }
+                        requestAnimationFrame(animateThrow);
+                    }
+
+                    // 4. 退治完了・後処理（アニメーション1.15秒が終わってから消す）
+                    setTimeout(() => {
+                        defeatOrDowngradeKaiju(target);
+                        state.uniteAnimating = false;
+                        renderFarmCreatures();
+                        showToast('🎉 みんなで かいじゅうを おいだしたよ！');
+                    }, 1220);
+                }, 1250);
+            }, 3000);
+        }
+
+        // 怪獣を倒した数をカウント
+        function recordKaijuDefeat(count = 1) {
+            if (count <= 0) return;
+            state.kaijuDefeated += count;
+            updateHeaderStats();
+            checkStageClear();
+        }
+
+        // 「怪獣5匹たおす」かつ「生き物20匹以上」でステージクリア！
+        function checkStageClear() {
+            if (!state.allCleared && state.stage <= 5 && state.kaijuDefeated >= 5 && state.creatures.length >= 20) {
+                const cleared = state.stage;
+                state.kaijuDefeated = 0;
+                // 次のステージに進んだら生き物はすべてクリア（アイテムとお金は引き継ぐ）
+                state.creatures = [];
+                if (cleared < 5) {
+                    state.stage += 1;
+                    state.currentTheme = FARM_THEMES[state.stage - 1].id;
+                    renderFarmBackground();
+                } else {
+                    state.allCleared = true;
+                }
+                renderFarmCreatures();
+                updateHeaderStats();
+                setTimeout(() => showCertificateModal(cleared), 600);
+            }
+        }
+
+        /* =========================================================
+           9.6 怪獣バトル（10の合成を5問正解で決着！）
+           ========================================================= */
+        const battleState = {
+            k1: null,
+            k2: null,
+            correctCount: 0,
+            ans: 0,
+            deck: []
+        };
+
+        function shuffleBattleDeck() {
+            battleState.deck = [];
+            for (let n = 1; n <= 9; n++) {
+                battleState.deck.push({ n, missingLeft: Math.random() < 0.5 });
+            }
+            for (let i = battleState.deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = battleState.deck[i];
+                battleState.deck[i] = battleState.deck[j];
+                battleState.deck[j] = tmp;
+            }
+        }
+
+        function generateBattleQuestion() {
+            if (battleState.deck.length === 0) {
+                shuffleBattleDeck();
+            }
+            const { n, missingLeft } = battleState.deck.pop();
+            battleState.ans = 10 - n;
+            elBattleQuestion.textContent = missingLeft ? `□ + ${n} = 10` : `${n} + □ = 10`;
+        }
+
+        function openBattleModal(k1, k2) {
+            battleState.k1 = k1;
+            battleState.k2 = k2;
+            battleState.correctCount = 0;
+            const d1 = CREATURES.find(d => d.id === k1.creatureId);
+            const d2 = CREATURES.find(d => d.id === k2.creatureId);
+            elBattleK1.innerHTML = `<div class="${k1.isRed ? 'red-kaiju-aura' : ''}">${getCreatureSVG(k1.creatureId, 76)}</div><span class="text-xs font-black text-slate-700">${d1 ? d1.name : 'かいじゅう'}</span>`;
+            elBattleK2.innerHTML = `<div class="${k2.isRed ? 'red-kaiju-aura' : ''}">${getCreatureSVG(k2.creatureId, 76)}</div><span class="text-xs font-black text-slate-700">${d2 ? d2.name : 'かいじゅう'}</span>`;
+            elBattleRemain.textContent = '5';
+            elBattleFeedback.textContent = '□ に はいる すうじを おしてね！';
+            elBattleFeedback.className = 'h-6 text-sm font-black text-slate-600';
+            generateBattleQuestion();
+            elBattleModal.classList.remove('hidden');
+            elBattleModal.classList.add('flex');
+            sfx.expand();
+        }
+
+        function handleBattleAnswer(num) {
+            if (num === battleState.ans) {
+                sfx.correct();
+                battleState.correctCount += 1;
+                const remain = 5 - battleState.correctCount;
+                elBattleRemain.textContent = remain;
+                if (remain <= 0) {
+                    const loser = Math.random() < 0.5 ? battleState.k1 : battleState.k2;
+                    const loserDef = CREATURES.find(d => d.id === loser.creatureId);
+                    elBattleModal.classList.add('hidden');
+                    elBattleModal.classList.remove('flex');
+                    // バトルで負けた怪獣は倒れる（赤い怪獣でもそのまま消えてカウント）
+                    const idx = state.creatures.findIndex(cr => cr.id === loser.id);
+                    if (idx !== -1) {
+                        state.creatures.splice(idx, 1);
+                        state.coins += 500;
+                        sfx.coin();
+                        spawnFarmFx(loser.x, loser.y, `💥 ${loserDef ? loserDef.name : 'かいじゅう'}が たおれた！`, 'text-rose-600');
+                        showToast(`⚔️ バトルけっちゃく！ ${loserDef ? loserDef.name : 'かいじゅう'}を たおしたよ！`);
+                        recordKaijuDefeat(1);
+                        renderFarmCreatures();
+                    }
+                } else {
+                    elBattleFeedback.textContent = '🎉 せいかい！ つぎの もんだい！';
+                    elBattleFeedback.className = 'h-6 text-sm font-black text-emerald-600';
+                    generateBattleQuestion();
+                }
+            } else {
+                sfx.wrong();
+                elBattleFeedback.textContent = 'おしい！ あわせて 10に なる かずは？';
+                elBattleFeedback.className = 'h-6 text-sm font-black text-rose-500';
+            }
+        }
+
+        function renderItemsBar() {
+            elItemsBar.innerHTML = '';
+
+            const buildRow = (labelText, labelClass, category) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-1.5';
+
+                const label = document.createElement('span');
+                label.className = `text-[10px] sm:text-[11px] font-black whitespace-nowrap px-1.5 py-0.5 rounded-lg border shrink-0 ${labelClass}`;
+                label.textContent = labelText;
+                row.appendChild(label);
+
+                const sep = document.createElement('div');
+                sep.className = 'w-px h-5 bg-purple-200 shrink-0';
+                row.appendChild(sep);
+
+                const list = document.createElement('div');
+                list.className = 'flex flex-wrap items-center gap-1';
+
+                ITEMS.filter(it => it.category === category).forEach(item => {
+                    const count = state.items[item.id] || 0;
+                    const isBattle = item.category === 'battle';
+                    const wrap = document.createElement('div');
+                    wrap.className = 'relative group';
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.disabled = count <= 0;
+                    btn.className = count > 0
+                        ? `pop-btn ${isBattle ? 'bg-rose-50 hover:bg-rose-100 border-rose-400 text-rose-900 shadow-[0_2px_0_#f43f5e]' : 'bg-sky-50 hover:bg-sky-100 border-sky-400 text-sky-900 shadow-[0_2px_0_#0ea5e9]'} border-2 rounded-xl px-1.5 py-0.5 flex items-center justify-center gap-0.5 cursor-pointer`
+                        : 'bg-slate-100 border-2 border-slate-200 rounded-xl px-1.5 py-0.5 flex items-center justify-center gap-0.5 text-slate-400 opacity-50 cursor-not-allowed';
+                    btn.innerHTML = `
+                        <span class="text-sm sm:text-base leading-none">${item.icon}</span>
+                        <span class="text-[10px] font-black truncate hidden xl:inline">${item.name}</span>
+                        <span class="text-[10px] font-black px-1 rounded-full ${count > 0 ? (isBattle ? 'bg-rose-500 text-white' : 'bg-sky-500 text-white') : 'bg-slate-300 text-slate-600'}">${count}</span>
+                    `;
+                    btn.addEventListener('click', () => useItem(item.id));
+                    wrap.appendChild(btn);
+
+                    // カーソルを合わせたときに表示する説明バッジ
+                    const tip = document.createElement('div');
+                    tip.className = 'pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-40 whitespace-nowrap bg-slate-800 text-white text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-xl shadow-lg border border-white/20';
+                    tip.textContent = `${item.icon} ${item.name}：${item.desc}`;
+                    wrap.appendChild(tip);
+
+                    list.appendChild(wrap);
+                });
+
+                row.appendChild(list);
+                return row;
+            };
+
+            elItemsBar.appendChild(buildRow('かいじゅうをたおすアイテム', 'bg-rose-50 border-rose-300 text-rose-700', 'battle'));
+            elItemsBar.appendChild(buildRow('たのしいアイテム', 'bg-sky-50 border-sky-300 text-sky-700', 'fun'));
+        }
+
+        function useItem(itemId) {
+            if ((state.items[itemId] || 0) <= 0) return;
+
+            if (itemId === 'net') {
+                // あみ：魚の怪獣専用
+                const kIdx = state.creatures.findIndex(cr => {
+                    const d = CREATURES.find(c => c.id === cr.creatureId);
+                    return d && d.isKaiju && d.isFish;
+                });
+                if (kIdx === -1) {
+                    sfx.wrong();
+                    showToast('さかなのかいじゅうが いないよ！');
+                    return;
+                }
+                const target = state.creatures[kIdx];
+                state.items.net -= 1;
+                sfx.correct();
+                renderItemsBar();
+                spawnFarmFx(target.x, target.y, '🕸️ あみで つかまえた！ +500えん！', 'text-purple-600');
+                showToast('🕸️ さかなのかいじゅうを あみで つかまえたよ！ 🪙+500えん！');
+                const sprite = elCreaturesLayer.querySelector(`.creature-sprite[data-id="${target.id}"]`);
+                if (sprite) {
+                    const netWrap = document.createElement('div');
+                    netWrap.className = 'net-overlay';
+                    netWrap.innerHTML = `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="8" y="8" width="104" height="104" rx="28" fill="rgba(255,255,255,0.22)" stroke="#e2e8f0" stroke-width="5"/>
+                        <path d="M22 18 L102 98 M46 10 L110 74 M74 10 L110 46 M10 46 L74 110 M10 74 L46 110" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M98 18 L18 98 M74 10 L10 74 M46 10 L10 46 M110 46 L46 110 M110 74 L74 110" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round"/>
+                    </svg>`;
+                    sprite.appendChild(netWrap);
+                    sprite.classList.add('caught-in-net');
+                    setTimeout(() => {
+                        defeatOrDowngradeKaiju(target);
+                        renderFarmCreatures();
+                    }, 1500);
+                } else {
+                    defeatOrDowngradeKaiju(target);
+                    renderFarmCreatures();
+                }
+                return;
+            }
+
+            if (itemId === 'balloon') {
+                // ふうせん：地上の怪獣専用
+                const kIdx = state.creatures.findIndex(cr => {
+                    const d = CREATURES.find(c => c.id === cr.creatureId);
+                    return d && d.isKaiju && !d.isBird && !d.isFish;
+                });
+                if (kIdx === -1) {
+                    sfx.wrong();
+                    showToast('ちじょうの かいじゅうが いないよ！');
+                    return;
+                }
+                const target = state.creatures[kIdx];
+                state.items.balloon -= 1;
+                sfx.balloon();
+                renderItemsBar();
+                showToast('🎈 ふうせんで うちゅうへ とばすよ〜！');
+
+                // 場面を宇宙に切り替え！
+                elSpaceOverlay.classList.remove('hidden');
+
+                const sprite = elCreaturesLayer.querySelector(`.creature-sprite[data-id="${target.id}"]`);
+                if (sprite) {
+                    const bSpan = document.createElement('div');
+                    bSpan.className = 'absolute -top-10 left-1/2 -translate-x-1/2 text-5xl pointer-events-none';
+                    bSpan.textContent = '🎈';
+                    sprite.appendChild(bSpan);
+                    sprite.classList.add('fly-away-balloon');
+                }
+                spawnFarmFx(target.x, target.y, '🎈 さようなら〜！', 'text-sky-300');
+
+                setTimeout(() => {
+                    defeatOrDowngradeKaiju(target);
+                    elSpaceOverlay.classList.add('hidden');
+                    renderFarmCreatures();
+                    showToast('🏡 ぼくじょうに もどったよ！');
+                }, 2350);
+                return;
+            }
+
+            if (itemId === 'lightning') {
+                // かみなり：空飛ぶ怪獣専用
+                const kIdx = state.creatures.findIndex(cr => {
+                    const d = CREATURES.find(c => c.id === cr.creatureId);
+                    return d && d.isKaiju && d.isBird;
+                });
+                if (kIdx === -1) {
+                    sfx.wrong();
+                    showToast('そらとぶかいじゅうが いないよ！');
+                    return;
+                }
+                const target = state.creatures[kIdx];
+                state.items.lightning -= 1;
+                sfx.thunder();
+                renderItemsBar();
+                spawnFarmFx(target.x, Math.max(8, target.y - 10), '⚡ バリバリッ！ +500えん！', 'text-yellow-400');
+                showToast('⚡ かみなりが そらとぶかいじゅうに おちたよ！ 🪙+500えん！');
+                const sprite = elCreaturesLayer.querySelector(`.creature-sprite[data-id="${target.id}"]`);
+                if (sprite) {
+                    const bolt = document.createElement('div');
+                    bolt.className = 'absolute -top-12 left-1/2 -translate-x-1/2 text-6xl pointer-events-none drop-shadow-[0_0_12px_#facc15]';
+                    bolt.textContent = '⚡';
+                    sprite.appendChild(bolt);
+                    sprite.classList.add('lightning-shock');
+                    setTimeout(() => {
+                        defeatOrDowngradeKaiju(target);
+                        renderFarmCreatures();
+                    }, 1150);
+                } else {
+                    defeatOrDowngradeKaiju(target);
+                    renderFarmCreatures();
+                }
+                return;
+            }
+
+            if (itemId === 'tornado') {
+                const kaijuTargets = state.creatures.filter(cr => {
+                    const d = CREATURES.find(c => c.id === cr.creatureId);
+                    return d && d.isKaiju;
+                });
+                if (kaijuTargets.length === 0) {
+                    sfx.wrong();
+                    showToast('かいじゅうが いないよ！');
+                    return;
+                }
+                state.items.tornado -= 1;
+                sfx.tornado();
+                renderItemsBar();
+                showToast(`🌪️ たつまきで かいじゅう ${kaijuTargets.length}ひきを ぜんぶ ふきとばしたよ！`);
+
+                kaijuTargets.forEach(t => {
+                    const sprite = elCreaturesLayer.querySelector(`.creature-sprite[data-id="${t.id}"]`);
+                    if (sprite) {
+                        const tw = document.createElement('div');
+                        tw.className = 'absolute -bottom-2 left-1/2 -translate-x-1/2 text-6xl pointer-events-none opacity-90';
+                        tw.textContent = '🌪️';
+                        sprite.appendChild(tw);
+                        sprite.classList.add('tornado-blow-away');
+                    }
+                    spawnFarmFx(t.x, t.y, '🌪️ うわぁ〜！', 'text-sky-600');
+                });
+
+                const idsToRemove = new Set(kaijuTargets.map(t => t.id));
+                const reward = kaijuTargets.length * 500;
+                setTimeout(() => {
+                    kaijuTargets.forEach(t => defeatOrDowngradeKaiju(t));
+                    renderFarmCreatures();
+                    showToast('🌪️ たつまきの こうかが おわったよ！');
+                }, 1500);
+                return;
+            }
+
+            if (itemId === 'flute') {
+                state.items.flute -= 1;
+                state.fluteActiveUntil = Date.now() + 30000;
+                state.rhythmActiveUntil = 0;
+                elRhythmTimerBadge.classList.add('hidden');
+                elRhythmTimerBadge.classList.remove('flex');
+                state.fluteDir = 1;
+                state.marchAngle = Math.random() * Math.PI * 2;
+                state.marchTrail = [];
+                sfx.flute();
+                startMarchBgm();
+                showToast('🪈 1れつに ならんで こうしんするよ！');
+                elFluteTimerBadge.classList.remove('hidden');
+                elFluteTimerBadge.classList.add('flex');
+                elFluteSec.textContent = '30';
+                renderItemsBar();
+                return;
+            }
+
+            if (itemId === 'money') {
+                if (state.coins <= 0) {
+                    sfx.wrong();
+                    showToast('おかねが 0えんだよ！');
+                    return;
+                }
+                state.items.money -= 1;
+                const bonus = state.coins;
+                state.coins *= 2;
+                sfx.coin();
+                updateHeaderStats();
+                renderItemsBar();
+                spawnFarmFx(50, 45, `💴 +${bonus}えん！（2ばい）`, 'text-amber-500');
+                showToast(`💴 おかねが 2ばいの ${state.coins}えんに なったよ！`);
+                return;
+            }
+
+            if (itemId === 'moon') {
+                state.items.moon -= 1;
+                state.isNight = true;
+                sfx.night();
+                renderItemsBar();
+                renderFarmBackground();
+                renderFarmCreatures();
+                showToast('🌙 よるに なったよ！ ながれぼしを タップして ガチャを ゲットしよう！');
+
+                // 45秒後に自動で朝に戻る（「おはよう」もコインもなし）
+                clearTimeout(nightAutoMorningTimer);
+                nightAutoMorningTimer = setTimeout(() => {
+                    if (!state.isNight) return;
+                    state.isNight = false;
+                    sfx.morning();
+                    state.creatures.forEach(cr => {
+                        if (cr.creatureId === 'owl') {
+                            cr.x = 11 + Math.random() * 4;
+                            cr.y = 36;
+                        }
+                    });
+                    renderFarmBackground();
+                    renderFarmCreatures();
+                    showToast('☀️ あさに なったよ！');
+                }, 45000);
+
+                // 忘れた頃に4つの流れ星を間を空けて流す
+                let totalDelay = 3000 + Math.random() * 3000; // 1つ目：3〜6秒後
+                const starGaps = [
+                    0,
+                    4000 + Math.random() * 3000,   // 2つ目：4〜7秒後
+                    10000 + Math.random() * 5000,  // 3つ目：10〜15秒後
+                    15000 + Math.random() * 5000   // 4つ目：15〜20秒後
+                ];
+                for (let i = 0; i < starGaps.length; i++) {
+                    totalDelay += starGaps[i];
+                    const delay = totalDelay;
+                    setTimeout(() => {
+                        if (!state.isNight) return;
+                        const star = document.createElement('div');
+                        star.className = 'shooting-star';
+                        star.textContent = '🌠';
+                        const startLeft = 62 + Math.random() * 32;
+                        const startTop = 4 + Math.random() * 28;
+                        star.style.left = `${startLeft}%`;
+                        star.style.top = `${startTop}%`;
+
+                        let tapped = false;
+                        const onStarTap = (e) => {
+                            if (tapped) return;
+                            tapped = true;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            state.items.gacha = (state.items.gacha || 0) + 1;
+                            sfx.coin();
+                            renderItemsBar();
+                            spawnFarmFx(parseFloat(star.style.left), parseFloat(star.style.top), '🎰 ガチャ+1！', 'text-yellow-300');
+                            showToast('🌠 ながれぼしを タップ！ ガチャを 1かい ゲットしたよ！');
+                            star.remove();
+                        };
+                        star.addEventListener('pointerdown', onStarTap);
+                        elFarmFx.appendChild(star);
+                        setTimeout(() => star.remove(), 2500);
+                    }, delay);
+                }
+                return;
+            }
+
+            if (itemId === 'sun') {
+                state.items.sun -= 1;
+                clearTimeout(nightAutoMorningTimer);
+                state.isNight = false;
+                sfx.morning();
+                // 昼になったらフクロウを木の上に戻して休ませる
+                state.creatures.forEach(cr => {
+                    if (cr.creatureId === 'owl') {
+                        cr.x = 11 + Math.random() * 4;
+                        cr.y = 36;
+                    }
+                });
+                renderItemsBar();
+                renderFarmBackground();
+                renderFarmCreatures();
+
+                // みんな「おはよう」と言ってコイン（生き物100円、怪獣500円）を上部のお金表示へ飛ばす
+                const coinTargetRect = elCoin.getBoundingClientRect();
+                const targetX = coinTargetRect.left + coinTargetRect.width / 2;
+                const targetY = coinTargetRect.top + coinTargetRect.height / 2;
+                let morningBonus = 0;
+
+                state.creatures.forEach((cr, idx) => {
+                    const def = CREATURES.find(d => d.id === cr.creatureId);
+                    if (!def) return;
+                    const amount = def.isKaiju ? 500 : 100;
+                    morningBonus += amount;
+
+                    setTimeout(() => {
+                        spawnFarmFx(cr.x, cr.y - 4, 'おはよう！', def.isKaiju ? 'text-rose-500' : 'text-amber-600');
+                        const sprite = elCreaturesLayer.querySelector(`.creature-sprite[data-id="${cr.id}"]`);
+                        const sRect = sprite ? sprite.getBoundingClientRect() : elFarmContainer.getBoundingClientRect();
+                        const startX = sRect.left + sRect.width / 2;
+                        const startY = sRect.top + sRect.height / 2;
+
+                        const coin = document.createElement('div');
+                        coin.className = 'flying-coin';
+                        coin.textContent = def.isKaiju ? '💰' : '🪙';
+                        coin.style.left = `${startX}px`;
+                        coin.style.top = `${startY}px`;
+                        document.body.appendChild(coin);
+
+                        requestAnimationFrame(() => {
+                            const dx = targetX - startX;
+                            const dy = targetY - startY;
+                            coin.style.transform = `translate(${dx}px, ${dy}px) scale(0.75)`;
+                            coin.style.opacity = '0.2';
+                        });
+
+                        setTimeout(() => {
+                            coin.remove();
+                            state.coins += amount;
+                            updateHeaderStats();
+                            if (idx % 3 === 0) sfx.coin();
+                        }, 760);
+                    }, idx * 90);
+                });
+
+                if (morningBonus > 0) {
+                    showToast(`☀️ おはよう！ みんなから ごうけい ${morningBonus}えん もらったよ！`);
+                } else {
+                    showToast('☀️ あさに なったよ！ フクロウは きに とまって ねむるよ');
+                }
+                return;
+            }
+
+            if (itemId === 'sun') {
+                state.items.sun -= 1;
+                state.isNight = false;
+                sfx.morning();
+                // 昼になったらフクロウを木の上に戻して休ませる
+                state.creatures.forEach(cr => {
+                    if (cr.creatureId === 'owl') {
+                        cr.x = 11 + Math.random() * 4;
+                        cr.y = 36;
+                    }
+                });
+                renderItemsBar();
+                renderFarmBackground();
+                renderFarmCreatures();
+                showToast('☀️ あさに なったよ！ フクロウは きに とまって ねむるよ');
+                return;
+            }
+
+            if (itemId === 'pitfall') {
+                state.items.pitfall -= 1;
+                const holeX = 28 + Math.random() * 48;
+                const holeY = 62 + Math.random() * 18;
+                state.pitfalls.push({ id: nextId++, x: holeX, y: holeY });
+                sfx.click();
+                renderItemsBar();
+                renderPitfalls();
+                spawnFarmFx(holeX, holeY - 6, '🕳️ おとしあな かんせい！', 'text-amber-700');
+                showToast('🕳️ かいじゅうを ドラッグして おとしあなに おとそう！');
+                return;
+            }
+
+            if (itemId === 'rhythm') {
+                state.items.rhythm -= 1;
+                state.rhythmActiveUntil = Date.now() + 30000;
+                state.fluteActiveUntil = 0;
+                elFluteTimerBadge.classList.add('hidden');
+                elFluteTimerBadge.classList.remove('flex');
+                sfx.flute();
+                startDanceBgm();
+                elRhythmTimerBadge.classList.remove('hidden');
+                elRhythmTimerBadge.classList.add('flex');
+                elRhythmSec.textContent = '30';
+                renderItemsBar();
+                renderFarmCreatures();
+                showToast('♫ ノリノリの おんがくで みんなおどるよ！');
+                return;
+            }
+
+            if (itemId === 'unite') {
+                // だんけつ：全部の怪獣が対象。1ぴき選んでから発動！
+                const kaijus = state.creatures.filter(cr => {
+                    const d = CREATURES.find(c => c.id === cr.creatureId);
+                    return d && d.isKaiju;
+                });
+                if (kaijus.length === 0) {
+                    sfx.wrong();
+                    showToast('かいじゅうが いないよ！');
+                    return;
+                }
+                const helpers = state.creatures.filter(cr => {
+                    const d = CREATURES.find(c => c.id === cr.creatureId);
+                    return d && !d.isKaiju;
+                });
+                if (helpers.length === 0) {
+                    sfx.wrong();
+                    showToast('いっしょに かついでくれる どうぶつが いないよ！');
+                    return;
+                }
+                state.selectingUniteTarget = true;
+                sfx.click();
+                showToast('🤝 おいだしたい かいじゅうを 1ぴき タップして えらんでね！');
+                return;
+            }
+
+            if (itemId === 'gacha') {
+                state.items.gacha -= 1;
+                renderItemsBar();
+                openGachaModal();
+                return;
+            }
+        }
+
+        // 生き物の自律移動ループ（2.8秒ごと）
+        setInterval(() => {
+            if (isAnyModalOpen() || state.selectingUniteTarget || state.uniteAnimating) return; // ウィンドウを開いている間・団結選択中・団結中は動きを止める
+            if (state.fluteActiveUntil > Date.now()) return; // ふえ行進中は自律移動しない
+            const sprites = elCreaturesLayer.querySelectorAll('.creature-sprite');
+            sprites.forEach(el => {
+                if (el.classList.contains('dragging') || el.classList.contains('fly-away-balloon')) return;
+                const target = state.creatures.find(cr => cr.id === Number(el.dataset.id));
+                if (!target) return;
+                const def = CREATURES.find(d => d.id === target.creatureId);
+                if (!def) return;
+
+                const isOwl = def.id === 'owl';
+                // 夜行性のフクロウ：昼は木に止まって動かない／夜は空を飛び回る
+                if (state.isNight && !isOwl) return;
+                if (!state.isNight && isOwl) return;
+
+                if (Math.random() < (isOwl && state.isNight ? 0.65 : 0.35)) {
+                    const newX = def.isFish
+                        ? (78 + Math.random() * 13)
+                        : (def.isKaiju ? (10 + Math.random() * 52) : (6 + Math.random() * 62));
+                    const minY = def.isFish ? 52 : (def.isBird ? 8 : (def.isKaiju ? 30 : 40));
+                    const maxY = def.isFish ? 80 : (def.isBird ? 32 : (def.isKaiju ? 68 : 80));
+                    const newY = minY + Math.random() * (maxY - minY);
+                    const oldX = parseFloat(el.style.left);
+                    el.style.left = `${newX}%`;
+                    el.style.top = `${newY}%`;
+                    el.style.transform = newX < oldX ? 'scaleX(-1)' : 'scaleX(1)';
+                    target.x = newX;
+                    target.y = newY;
+                }
+            });
+        }, 2800);
+
+        // 怪獣の合体チェック（同じ種類が2匹重なったら赤い怪獣1匹に変身！）＆捕食チェック
+        let lastChompTime = 0;
+        let lastFireTime = 0;
+        setInterval(() => {
+            if (isAnyModalOpen() || state.selectingUniteTarget || state.uniteAnimating) return; // ウィンドウを開いている間・団結選択中・団結中は合体・攻撃・捕食を止める
+            if (state.isNight) return;
+            if (state.fluteActiveUntil > Date.now() || state.rhythmActiveUntil > Date.now()) return; // ふえ行進中・リズムダンス中は食べない・火を噴かない
+            const now = Date.now();
+
+            const kaijuSprites = Array.from(elCreaturesLayer.querySelectorAll('.creature-sprite')).filter(el => {
+                const cr = state.creatures.find(item => item.id === Number(el.dataset.id));
+                const def = cr ? CREATURES.find(d => d.id === cr.creatureId) : null;
+                return cr && def && def.isKaiju && !el.classList.contains('fly-away-balloon');
+            });
+            if (kaijuSprites.length === 0) return;
+
+            // 1. 同じ種類の怪獣2匹が重なったら合体して「赤い怪獣」1匹に変身！
+            for (let i = 0; i < kaijuSprites.length; i++) {
+                for (let j = i + 1; j < kaijuSprites.length; j++) {
+                    const elA = kaijuSprites[i];
+                    const elB = kaijuSprites[j];
+                    const dataA = state.creatures.find(item => item.id === Number(elA.dataset.id));
+                    const dataB = state.creatures.find(item => item.id === Number(elB.dataset.id));
+                    if (!dataA || !dataB || dataA.creatureId !== dataB.creatureId) continue;
+                    if (dataA.isRed || dataB.isRed) continue;
+
+                    const rA = elA.getBoundingClientRect();
+                    const rB = elB.getBoundingClientRect();
+                    const overlap = !(rA.right < rB.left || rA.left > rB.right || rA.bottom < rB.top || rA.top > rB.bottom);
+                    if (overlap) {
+                        dataA.isRed = true;
+                        const bIdx = state.creatures.findIndex(item => item.id === dataB.id);
+                        if (bIdx !== -1) state.creatures.splice(bIdx, 1);
+                        sfx.expand();
+                        spawnFarmFx(dataA.x, dataA.y - 6, '🔥 がったい！ あかい かいじゅう！', 'text-red-500');
+                        showToast('🔥 おなじ かいじゅうが がったいして あかい かいじゅうに へんしん！');
+                        renderFarmCreatures();
+                        return;
+                    }
+                }
+            }
+
+            // 2. 赤い怪獣の火を噴く攻撃（10秒ごと）
+            if (now - lastFireTime >= 10000) {
+                const redKaijus = state.creatures.filter(cr => {
+                    const d = CREATURES.find(c => c.id === cr.creatureId);
+                    return d && d.isKaiju && cr.isRed;
+                });
+                if (redKaijus.length > 0) {
+                    const shooter = redKaijus[Math.floor(Math.random() * redKaijus.length)];
+                    const shooterEl = elCreaturesLayer.querySelector(`.creature-sprite[data-id="${shooter.id}"]`);
+                    // 怪獣が向いている方向（右なら1、左なら-1）
+                    const dir = (shooterEl && shooterEl.style.transform === 'scaleX(-1)') ? -1 : 1;
+                    // まっすぐ・斜め上・斜め下の3方向からランダムに選ぶ
+                    const angleChoices = [
+                        { dyPx: 0, dyPct: 0, slope: 0 },        // まっすぐ
+                        { dyPx: -95, dyPct: -18, slope: -0.6 }, // 斜め上
+                        { dyPx: 95, dyPct: 18, slope: 0.6 }     // 斜め下
+                    ];
+                    const chosen = angleChoices[Math.floor(Math.random() * angleChoices.length)];
+                    lastFireTime = now;
+                    sfx.thunder();
+
+                    const fire = document.createElement('div');
+                    fire.className = 'fire-breath';
+                    fire.textContent = '🔥';
+                    fire.style.left = `${shooter.x}%`;
+                    fire.style.top = `${shooter.y + 4}%`;
+                    fire.style.setProperty('--fire-dx', `${dir * 160}px`);
+                    fire.style.setProperty('--fire-dy', `${chosen.dyPx}px`);
+                    elFarmFx.appendChild(fire);
+                    setTimeout(() => fire.remove(), 850);
+
+                    // 火の軌道（向き＋まっすぐ／斜め上／斜め下）に当たった生き物はすべて倒れる
+                    const hitList = state.creatures.filter(other => {
+                        if (other.id === shooter.id) return false;
+                        const dx = other.x - shooter.x;
+                        const inDir = dir > 0 ? (dx > 0 && dx < 30) : (dx < 0 && dx > -30);
+                        if (!inDir) return false;
+                        const expectedY = shooter.y + Math.abs(dx) * chosen.slope;
+                        return Math.abs(other.y - expectedY) < 14;
+                    });
+                    if (hitList.length > 0) {
+                        const hitIds = new Set(hitList.map(h => h.id));
+                        // 怪獣の火で他の怪獣が死んだら、討伐数に計上する！
+                        const deadKaijuCount = hitList.filter(h => {
+                            const hd = CREATURES.find(d => d.id === h.creatureId);
+                            return hd && hd.isKaiju;
+                        }).length;
+                        state.creatures = state.creatures.filter(cr => !hitIds.has(cr.id));
+                        // 当たった生き物を回転しながら吹っ飛ばす！
+                        hitList.forEach(h => {
+                            const hEl = elCreaturesLayer.querySelector(`.creature-sprite[data-id="${h.id}"]`);
+                            if (hEl) {
+                                hEl.style.setProperty('--kb-dx', `${dir * 260}px`);
+                                hEl.style.setProperty('--kb-dy', `${chosen.dyPx - 80}px`);
+                                hEl.classList.add('fire-knockback');
+                                setTimeout(() => hEl.remove(), 920);
+                            }
+                        });
+                        elCreatureTotal.textContent = state.creatures.length;
+                        spawnFarmFx(shooter.x + dir * 10, shooter.y + chosen.dyPct * 0.5, `🔥 ${hitList.length}ひき たおされた！`, 'text-red-500');
+                        if (deadKaijuCount > 0) {
+                            recordKaijuDefeat(deadKaijuCount);
+                        }
+                    }
+                }
+            }
+
+            // 3. 怪獣が生き物を食べる（捕食）チェック（1.8秒クールダウン）
+            if (now - lastChompTime >= 1800) {
+                for (let i = 0; i < kaijuSprites.length; i++) {
+                    const kEl = kaijuSprites[i];
+                    const kData = state.creatures.find(item => item.id === Number(kEl.dataset.id));
+                    const kDef = kData ? CREATURES.find(d => d.id === kData.creatureId) : null;
+                    if (!kData || !kDef) continue;
+
+                    const kRect = kEl.getBoundingClientRect();
+                    // イラストの余白で離れて食べないように、当たり判定を内側へ絞る
+                    const kPadX = kRect.width * 0.25;
+                    const kPadY = kRect.height * 0.25;
+                    const kLeft = kRect.left + kPadX;
+                    const kRight = kRect.right - kPadX;
+                    const kTop = kRect.top + kPadY;
+                    const kBottom = kRect.bottom - kPadY;
+
+                    const victimIdx = state.creatures.findIndex(v => {
+                        if (v.id === kData.id) return false;
+                        const vDef = CREATURES.find(d => d.id === v.creatureId);
+                        if (!vDef || vDef.isKaiju) return false;
+                        // 同じエリアの生き物を食べる（陸→陸、空→鳥、魚→魚）
+                        if (Boolean(kDef.isFish) !== Boolean(vDef.isFish)) return false;
+                        if (Boolean(kDef.isBird) !== Boolean(vDef.isBird)) return false;
+                        const vEl = elCreaturesLayer.querySelector(`.creature-sprite[data-id="${v.id}"]`);
+                        if (!vEl) return false;
+                        const vRect = vEl.getBoundingClientRect();
+                        const vPadX = vRect.width * 0.22;
+                        const vPadY = vRect.height * 0.22;
+                        const vLeft = vRect.left + vPadX;
+                        const vRight = vRect.right - vPadX;
+                        const vTop = vRect.top + vPadY;
+                        const vBottom = vRect.bottom - vPadY;
+                        return !(kRight < vLeft || kLeft > vRight || kBottom < vTop || kTop > vBottom);
+                    });
+
+                    if (victimIdx !== -1) {
+                        const victim = state.creatures[victimIdx];
+                        const vDef = CREATURES.find(d => d.id === victim.creatureId);
+                        state.creatures.splice(victimIdx, 1);
+                        kData.fedScale = Math.min(1.5, (kData.fedScale || 1) + 0.08);
+                        lastChompTime = now;
+                        sfx.chomp();
+                        kEl.classList.remove('kaiju-chomp');
+                        void kEl.offsetWidth;
+                        kEl.classList.add('kaiju-chomp');
+                        spawnFarmFx(kData.x, kData.y - 6, `ガブッ！ ${vDef ? vDef.name : 'いきもの'}を たべた！`, 'text-rose-600');
+                        updateHeaderStats();
+                        renderFarmCreatures();
+                        break;
+                    }
+                }
+            }
+        }, 300);
+
+        // ふえの行進＆リズムダンスのタイマー処理（250msごと）
+        setInterval(() => {
+            if (isAnyModalOpen()) return; // ウィンドウを開いている間は行進・ダンスタイマーも一時停止
+            const now = Date.now();
+
+            // リズムダンス中のカウントダウン更新
+            if (state.rhythmActiveUntil > 0) {
+                const remain = Math.max(0, Math.ceil((state.rhythmActiveUntil - now) / 1000));
+                elRhythmSec.textContent = remain;
+                if (now >= state.rhythmActiveUntil) {
+                    state.rhythmActiveUntil = 0;
+                    elRhythmTimerBadge.classList.add('hidden');
+                    elRhythmTimerBadge.classList.remove('flex');
+                    stopBgm();
+                    renderFarmCreatures();
+                    showToast('♫ ダンスタイム おわり！');
+                }
+            }
+
+            // ふえ行進中の移動＆カウントダウン更新（魚も怪獣もみんな一緒に1列で行進）
+            if (state.fluteActiveUntil > 0) {
+                const remain = Math.max(0, Math.ceil((state.fluteActiveUntil - now) / 1000));
+                elFluteSec.textContent = remain;
+
+                if (now >= state.fluteActiveUntil) {
+                    state.fluteActiveUntil = 0;
+                    elFluteTimerBadge.classList.add('hidden');
+                    elFluteTimerBadge.classList.remove('flex');
+                    stopBgm();
+                    // 行進が終わったら魚は右の池に戻る
+                    state.creatures.forEach(cr => {
+                        const d = CREATURES.find(c => c.id === cr.creatureId);
+                        if (d && d.isFish) {
+                            cr.x = 78 + Math.random() * 13;
+                            cr.y = 52 + Math.random() * 28;
+                        }
+                    });
+                    renderFarmCreatures();
+                    showToast('🪈 こうしん おわり！ おさかなは いけに もどったよ！');
+                } else {
+                    const marchers = state.creatures.filter(cr => {
+                        const d = CREATURES.find(c => c.id === cr.creatureId);
+                        if (!d) return false;
+                        // 夜行性のフクロウは昼なら木で寝ているため除外
+                        if (d.id === 'owl' && !state.isNight) return false;
+                        return true;
+                    });
+                    if (marchers.length > 0) {
+                        const leader = marchers[0];
+                        // 画面内でなめらかに蛇行・旋回しながら行進
+                        state.marchAngle += (Math.random() - 0.5) * 0.45;
+                        const speed = 3.2;
+                        let nx = leader.x + Math.cos(state.marchAngle) * speed;
+                        let ny = leader.y + Math.sin(state.marchAngle) * speed;
+                        if (nx < 8 || nx > 82) {
+                            state.marchAngle = Math.PI - state.marchAngle;
+                            nx = Math.max(8, Math.min(82, nx));
+                        }
+                        if (ny < 30 || ny > 78) {
+                            state.marchAngle = -state.marchAngle;
+                            ny = Math.max(30, Math.min(78, ny));
+                        }
+                        leader.x = nx;
+                        leader.y = ny;
+
+                        // 先頭の足跡を記録して、後ろの生き物（怪獣・魚含む）が1列で追従
+                        state.marchTrail.unshift({ x: nx, y: ny, dir: Math.cos(state.marchAngle) < 0 ? -1 : 1 });
+                        const maxTrail = marchers.length * 3 + 10;
+                        if (state.marchTrail.length > maxTrail) {
+                            state.marchTrail.length = maxTrail;
+                        }
+
+                        marchers.forEach((m, idx) => {
+                            const pt = state.marchTrail[Math.min(idx * 2, state.marchTrail.length - 1)];
+                            if (!pt) return;
+                            m.x = pt.x;
+                            m.y = pt.y;
+                            const el = elCreaturesLayer.querySelector(`.creature-sprite[data-id="${m.id}"]`);
+                            if (el && !el.classList.contains('dragging')) {
+                                el.style.transition = 'left 0.25s linear, top 0.25s linear';
+                                el.style.left = `${pt.x}%`;
+                                el.style.top = `${pt.y}%`;
+                                el.style.transform = `scaleX(${pt.dir})`;
+                            }
+                        });
+                    }
+                }
+            }
+        }, 250);
+
+        function expandFarm() {
+            if (state.farmLevel >= FARM_LEVELS.length) {
+                showToast('もう さいだいまで ひろがっているよ！');
+                return;
+            }
+            const nextInfo = FARM_LEVELS[state.farmLevel];
+            if (state.coins < nextInfo.cost) {
+                sfx.wrong();
+                showToast(`あと ${nextInfo.cost - state.coins}えん たりないよ！`);
+                return;
+            }
+            sfx.expand();
+            state.coins -= nextInfo.cost;
+            state.farmLevel += 1;
+            updateHeaderStats();
+            renderFarmBackground();
+            showToast(`🎉 ぼくじょうが Lv.${state.farmLevel} に ひろがったよ！`);
+        }
+
+        /* =========================================================
+           10. ステータス更新＆ずかん
+           ========================================================= */
+        function updateHeaderStats() {
+            elCoin.textContent = state.coins;
+            if (elStageNum) elStageNum.textContent = state.stage;
+            if (elKaijuDefeated) elKaijuDefeated.textContent = state.kaijuDefeated;
+            if (elHeaderCreatureCount) elHeaderCreatureCount.textContent = state.creatures.length;
+            if (elFarmLevel) elFarmLevel.textContent = state.farmLevel;
+        }
+
+        // ステージクリア時の「ごうかくしょう」メッセージデータ
+        const STAGE_CLEAR_MESSAGES = [
+            {
+                title: 'すごい！ てんさいだね！',
+                body: 'たくさんの たしざんに せいかいして、たまごを いっぱい かえしたね！その ちょうしで どんどん すすもう！',
+                icons: '🐣 🌷 ☀️'
+            },
+            {
+                title: 'きらきら かがやいてるよ！',
+                body: 'さむい ゆきのぼくじょうでも、えがおで がんばって とても かっこよかったよ！けいさん スピードが どんどん あがってるね！',
+                icons: '❄️ 🐧 ⛄'
+            },
+            {
+                title: 'おおきな はなまる！ 100てん まんてん！',
+                body: 'あおい うみのぼくじょうも クリア！むずかしい もんだいも あきらめずに かんがえる 力が すごく のびているよ！',
+                icons: '🏖️ 🐬 🦀'
+            },
+            {
+                title: 'ちょう スーパースター だよ！',
+                body: 'おかしのぼくじょうを だいぼうけん！ここまできた 君は もう たしざんの めいじんだ！さいごの ステージも 楽しもう！',
+                icons: '🍭 🧁 🌈'
+            },
+            {
+                title: '🎊 ぜんステージ かんぜんクリア！ 🎊',
+                body: '5つの ぼくじょうを すべて クリアした 君は、うちゅういちの たまごぼくじょう マスターだよ！よく がんばったね！だいすきだよ！',
+                icons: '🚀 👑 🦄'
+            }
+        ];
+
+        function showCertificateModal(clearedStage) {
+            const msg = STAGE_CLEAR_MESSAGES[clearedStage - 1] || STAGE_CLEAR_MESSAGES[0];
+            sfx.expand();
+            setTimeout(() => sfx.hatch(), 250);
+
+            elCertBadgeText.textContent = clearedStage >= 5 ? 'グランドクリア！' : `ステージ ${clearedStage} クリア！`;
+            elCertStageIcons.textContent = msg.icons;
+            elCertPraiseTitle.textContent = msg.title;
+            elCertPraiseBody.textContent = msg.body;
+            if (elCertCoins) elCertCoins.textContent = state.coins;
+
+            if (clearedStage >= 5) {
+                elCertNextInfo.textContent = '🌟 これからも ぼくじょうで じゆうに あそんでね！';
+                elBtnCertNext.textContent = 'ぼくじょうへ もどる！ 🏡';
+            } else {
+                const nextTheme = FARM_THEMES[clearedStage] || FARM_THEMES[0];
+                elCertNextInfo.textContent = `つぎは ステージ${clearedStage + 1}「${nextTheme.icon} ${nextTheme.name}」だよ！`;
+                elBtnCertNext.textContent = 'つぎの ステージへ いく！ 🚀';
+            }
+
+            elCertModal.classList.remove('hidden');
+            elCertModal.classList.add('flex');
+        }
+
+        /* =========================================================
+           10.5 ガチャモーダル（アイテムから使用）
+           ========================================================= */
+        function openGachaModal() {
+            let spinsLeft = 2; // 最初から2回まわせる！
+            let isSpinning = false;
+            elGachaModalContent.innerHTML = '';
+            const wrap = document.createElement('div');
+            wrap.className = 'flex flex-col items-center justify-center gap-3 py-4 bg-gradient-to-b from-amber-50 to-purple-50 border-2 border-purple-200 rounded-2xl';
+            wrap.innerHTML = `
+                <!-- ガチャガチャ本体 -->
+                <div class="relative w-40 bg-rose-500 border-4 border-rose-700 rounded-2xl p-2 flex flex-col items-center shadow-lg">
+                    <div class="w-full h-24 bg-sky-100/90 border-4 border-white rounded-xl flex flex-wrap items-center justify-center gap-1 p-1 overflow-hidden">
+                        <span class="text-xl">🔴</span><span class="text-xl">🟡</span><span class="text-xl">🔵</span>
+                        <span class="text-xl">🟢</span><span class="text-xl">🟣</span><span class="text-xl">🟠</span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between w-full px-2">
+                        <div id="gacha-dial" class="w-10 h-10 bg-white border-4 border-amber-400 rounded-full flex items-center justify-center font-black text-amber-600 shadow">↻</div>
+                        <div class="w-12 h-8 bg-slate-800 border-2 border-rose-300 rounded-lg flex items-center justify-center overflow-hidden">
+                            <span id="gacha-outlet" class="text-xs text-slate-500">▼</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- カプセル＆結果表示エリア -->
+                <div id="gacha-stage" class="h-24 flex flex-col items-center justify-center">
+                    <div class="text-xs font-bold text-slate-600">かいじゅうをたおすアイテム や たのしいアイテム が あたるよ！</div>
+                </div>
+
+                <button id="btn-spin-gacha" class="pop-btn bg-purple-500 hover:bg-purple-600 text-white font-black text-base px-8 py-2.5 rounded-2xl shadow-[0_4px_0_#6b21a8]">
+                    🎰 まわす！（あと2かい）
+                </button>
+            `;
+            const spinBtn = wrap.querySelector('#btn-spin-gacha');
+            const dial = wrap.querySelector('#gacha-dial');
+            const stage = wrap.querySelector('#gacha-stage');
+
+            spinBtn.addEventListener('click', () => {
+                if (isSpinning) return;
+
+                // 2回まわし終わったら閉じる
+                if (spinsLeft <= 0) {
+                    elGachaModal.classList.add('hidden');
+                    elGachaModal.classList.remove('flex');
+                    return;
+                }
+
+                isSpinning = true;
+                spinsLeft -= 1;
+                spinBtn.disabled = true;
+                spinBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+                // 当たり内容を決定（怪獣を倒すアイテム・楽しいアイテムのみ）
+                const pool = ITEMS.filter(i => i.id !== 'gacha');
+                const it = pool[Math.floor(Math.random() * pool.length)];
+                state.items[it.id] = (state.items[it.id] || 0) + 1;
+                const prizeIcon = it.icon;
+                const prizeText = `${it.name} をゲット！`;
+                const toastMsg = `🎉 ガチャで ${it.icon} ${it.name} が あたったよ！`;
+
+                // 1. ダイヤル回転
+                sfx.gachaTurn();
+                dial.classList.remove('gacha-dial-spin');
+                void dial.offsetWidth;
+                dial.classList.add('gacha-dial-spin');
+                stage.innerHTML = `<div class="text-sm font-black text-purple-700 animate-pulse">ガチャガチャ…</div>`;
+
+                // 2. カプセルが転がり出る
+                setTimeout(() => {
+                    const colors = ['#f43f5e', '#facc15', '#38bdf8', '#4ade80', '#a855f7'];
+                    const cColor = colors[Math.floor(Math.random() * colors.length)];
+                    stage.innerHTML = `
+                        <div id="gacha-capsule" class="capsule-drop w-16 h-16 rounded-full border-4 border-slate-700 overflow-hidden shadow-md flex flex-col">
+                            <div class="flex-1" style="background:${cColor};"></div>
+                            <div class="h-1 bg-slate-700"></div>
+                            <div class="flex-1 bg-white"></div>
+                        </div>
+                    `;
+                }, 650);
+
+                // 3. カプセルがふるえる
+                setTimeout(() => {
+                    const cap = stage.querySelector('#gacha-capsule');
+                    if (cap) {
+                        cap.classList.remove('capsule-drop');
+                        cap.classList.add('capsule-shake');
+                    }
+                }, 1350);
+
+                // 4. パカッと開いてアイテム出現！
+                setTimeout(() => {
+                    sfx.gachaPop();
+                    setTimeout(() => sfx.hatch(), 100);
+                    stage.innerHTML = `
+                        <div class="prize-pop-out flex flex-col items-center gap-1 bg-white border-4 border-amber-400 rounded-2xl px-5 py-2 shadow-lg">
+                            <span class="text-4xl">${prizeIcon}</span>
+                            <span class="font-black text-sm text-rose-600">${prizeText}</span>
+                        </div>
+                    `;
+                    renderItemsBar();
+                    renderFarmBackground();
+                    updateHeaderStats();
+                    showToast(toastMsg);
+
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                    spinBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    if (spinsLeft > 0) {
+                        spinBtn.textContent = `🎰 まわす！（あと${spinsLeft}かい）`;
+                    } else {
+                        spinBtn.textContent = 'とじる';
+                    }
+                }, 1850);
+            });
+            elGachaModalContent.appendChild(wrap);
+            elGachaModal.classList.remove('hidden');
+            elGachaModal.classList.add('flex');
+        }
+
+        function renderDexModal() {
+            elDexGrid.innerHTML = '';
+            CREATURES.forEach(c => {
+                const count = state.dex[c.id] || 0;
+                const card = document.createElement('div');
+                card.className = `rounded-2xl border-2 p-2.5 flex flex-col items-center gap-1 ${
+                    count > 0 ? 'bg-purple-50 border-purple-300' : 'bg-slate-100 border-slate-200 opacity-60'
+                }`;
+                card.innerHTML = `
+                    <div class="h-16 flex items-center justify-center">${count > 0 ? getCreatureSVG(c.id, 58) : '<span class="text-4xl">❓</span>'}</div>
+                    <span class="font-black text-sm text-slate-800">${count > 0 ? c.name : '？？？'}</span>
+                    <span class="text-xs font-bold ${count > 0 ? 'text-purple-700' : 'text-slate-500'}">${count > 0 ? `${count} ぴき` : 'まだだよ'}</span>
+                `;
+                elDexGrid.appendChild(card);
+            });
+        }
+
+        /* =========================================================
+           11. イベントリスナー設定
+           ========================================================= */
+        // 長押し・右クリック・テキスト選択・ドラッグによるコンテキストメニューを完全防止
+        document.addEventListener('contextmenu', (e) => e.preventDefault(), { passive: false });
+        document.addEventListener('selectstart', (e) => e.preventDefault(), { passive: false });
+        document.addEventListener('dragstart', (e) => e.preventDefault(), { passive: false });
+
+        // ダブルタップズーム防止
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, { passive: false });
+
+        document.querySelectorAll('.num-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // 計算が始まったら「ゲームのたのしみかた」を消して牧場を表示
+                const howToOverlay = document.getElementById('how-to-play-overlay');
+                if (howToOverlay) {
+                    howToOverlay.remove();
+                }
+
+                sfx.click();
+                const digit = btn.dataset.num;
+                const expectedLen = String(state.currentQ.ans).length;
+                if (state.inputStr.length < expectedLen) {
+                    if (state.inputStr === '0') state.inputStr = digit;
+                    else state.inputStr += digit;
+                    updateInputDisplay();
+
+                    // 答えの桁数ぶん入力されたらすぐに正誤判定
+                    if (state.inputStr.length >= expectedLen) {
+                        checkAnswer();
+                    }
+                }
+            });
+        });
+
+        elBtnHatchGo.addEventListener('click', hatchSelectedEggs);
+
+        elBtnResultClose.addEventListener('click', () => {
+            sfx.click();
+            elResultModal.classList.add('hidden');
+            elResultModal.classList.remove('flex');
+            generateQuestion();
+            elFeedback.textContent = 'つぎの もんだいも がんばろう！';
+            elFeedback.className = 'h-7 mt-1.5 text-sm sm:text-base font-bold text-center text-slate-600';
+        });
+
+        // バトルモーダルの数字ボタン
+        document.querySelectorAll('.battle-num-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                handleBattleAnswer(Number(btn.dataset.num));
+            });
+        });
+
+        document.getElementById('btn-battle-cancel').addEventListener('click', () => {
+            sfx.click();
+            elBattleModal.classList.add('hidden');
+            elBattleModal.classList.remove('flex');
+        });
+
+        elBtnCertNext.addEventListener('click', () => {
+            sfx.click();
+            elCertModal.classList.add('hidden');
+            elCertModal.classList.remove('flex');
+            generateQuestion();
+            elFeedback.textContent = 'つぎの もんだいも がんばろう！';
+            elFeedback.className = 'h-7 mt-1.5 text-sm sm:text-base font-bold text-center text-slate-600';
+        });
+
+        elBtnCertSave.addEventListener('click', async () => {
+            if (!elCertCard || typeof html2canvas !== 'function') {
+                showToast('ほぞんに しっぱいしました。');
+                return;
+            }
+            sfx.click();
+            elBtnCertSave.disabled = true;
+            try {
+                const canvas = await html2canvas(elCertCard, {
+                    scale: 2,
+                    backgroundColor: null,
+                    useCORS: true
+                });
+                const link = document.createElement('a');
+                link.download = `gokakusho_stage${Math.max(1, state.stage - (state.allCleared ? 0 : 1))}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('📸 ごうかくしょうを ほぞんしたよ！');
+            } catch (e) {
+                showToast('ほぞんに しっぱいしました。');
+            } finally {
+                elBtnCertSave.disabled = false;
+            }
+        });
+
+        document.getElementById('btn-close-gacha').addEventListener('click', () => {
+            sfx.click();
+            elGachaModal.classList.add('hidden');
+            elGachaModal.classList.remove('flex');
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = soundEnabled ? 'おと ON' : 'おと OFF';
+        });
+
+        function applyLayoutSide() {
+            if (state.calcSide === 'left') {
+                elCalcPane.classList.remove('order-2');
+                elCalcPane.classList.add('order-1');
+                elFarmPane.classList.remove('order-1');
+                elFarmPane.classList.add('order-2');
+                elLayoutLabel.textContent = 'けいさん：ひだり';
+            } else {
+                elCalcPane.classList.remove('order-1');
+                elCalcPane.classList.add('order-2');
+                elFarmPane.classList.remove('order-2');
+                elFarmPane.classList.add('order-1');
+                elLayoutLabel.textContent = 'けいさん：みぎ';
+            }
+        }
+
+        elBtnToggleLayout.addEventListener('click', () => {
+            sfx.click();
+            state.calcSide = state.calcSide === 'right' ? 'left' : 'right';
+            applyLayoutSide();
+            showToast(state.calcSide === 'left' ? 'けいさんスペースを ひだりに したよ！' : 'けいさんスペースを みぎに したよ！');
+        });
+
+        function applyFarmFullscreen() {
+            if (state.isFarmFullscreen) {
+                elCalcPane.classList.add('hidden');
+                elEggTraySection.classList.add('hidden');
+                elFarmPane.classList.remove('col-span-7');
+                elFarmPane.classList.add('col-span-12');
+                elFullscreenIcon.textContent = '🗗';
+                elFullscreenLabel.textContent = 'もどす';
+                elBtnToggleLayout.classList.add('hidden');
+            } else {
+                elCalcPane.classList.remove('hidden');
+                elEggTraySection.classList.remove('hidden');
+                elFarmPane.classList.remove('col-span-12');
+                elFarmPane.classList.add('col-span-7');
+                elFullscreenIcon.textContent = '⛶';
+                elFullscreenLabel.textContent = 'ぜんがめん';
+                elBtnToggleLayout.classList.remove('hidden');
+            }
+        }
+
+        elBtnToggleFullscreen.addEventListener('click', () => {
+            sfx.click();
+            state.isFarmFullscreen = !state.isFarmFullscreen;
+            applyFarmFullscreen();
+            showToast(state.isFarmFullscreen ? 'ぼくじょうを ぜんがめんに したよ！' : 'もとの がめんに もどしたよ！');
+        });
+
+        /* =========================================================
+           12. 初期化
+           ========================================================= */
+        window.onload = function () {
+            applyLayoutSide();
+            updateHeaderStats();
+            renderItemsBar();
+            renderFarmBackground();
+            renderEggTray();
+            generateQuestion();
+        };
+    </script>
+</body>
+</html>
