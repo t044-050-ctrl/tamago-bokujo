@@ -147,6 +147,12 @@
                     <span>ずかん (<span id="dex-count">0</span>/<span id="dex-total">10</span>)</span>
                 </button>
 
+                <!-- じゅもん（セーブ＆ロード）ボタン -->
+                <button id="btn-open-spell" class="pop-btn bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-full px-2.5 py-1 text-xs sm:text-sm shadow-[0_3px_0_#b45309] flex items-center gap-1" title="ふっかつのじゅもん">
+                    <span>🪄</span>
+                    <span class="hidden sm:inline">じゅもん</span>
+                </button>
+
                 <!-- おとミュートボタン -->
                 <button id="btn-sound" class="pop-btn bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-full px-2.5 py-1 text-xs sm:text-sm shadow-[0_3px_0_#0369a1] flex items-center gap-1" title="おとの ON / OFF">
                     <span id="sound-icon">🔊</span>
@@ -337,6 +343,62 @@
 
             <div id="dex-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 overflow-y-auto p-1">
                 <!-- JSで生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- えの ふっかつのじゅもん モーダル（5つの絵文字でセーブ＆ロード） -->
+    <div id="spell-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
+        <div class="bg-gradient-to-b from-amber-50 to-white border-4 border-amber-400 rounded-3xl shadow-2xl max-w-xl w-full p-4 sm:p-5 flex flex-col gap-3">
+            <div class="flex items-center justify-between border-b-2 border-amber-200 pb-2">
+                <h2 class="text-xl sm:text-2xl font-black text-amber-700 flex items-center gap-2">
+                    <span>🪄</span> えの ふっかつのじゅもん
+                </h2>
+                <button id="btn-close-spell" class="pop-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-black rounded-full w-9 h-9 flex items-center justify-center">✖</button>
+            </div>
+
+            <!-- 現在のじゅもんを表示（メモ用） -->
+            <div class="bg-white border-2 border-amber-300 rounded-2xl p-3 flex flex-col items-center gap-2 shadow-inner">
+                <p class="text-xs sm:text-sm font-bold text-amber-800">
+                    📝 いまの じゅもん（ノートに かいておこう！）
+                </p>
+                <div id="current-spell-display" class="text-3xl sm:text-4xl tracking-widest bg-amber-50 border-2 border-amber-200 rounded-xl px-4 py-2 select-all">
+                    🍎🍎🍎🍎🍎
+                </div>
+                <p class="text-[11px] font-bold text-slate-500">
+                    おかね(10えんごと)・ぼくじょうLv・たまご・ずかん を きろくするよ！
+                </p>
+            </div>
+
+            <!-- じゅもんを入力してふっかつ -->
+            <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-3 flex flex-col items-center gap-2">
+                <p class="text-xs sm:text-sm font-bold text-sky-800">
+                    🔓 つづきから あそぶ（5こ えらんでね）
+                </p>
+
+                <!-- 入力した5つの絵文字スロット -->
+                <div id="spell-input-slots" class="flex items-center justify-center gap-2">
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 bg-white border-2 border-dashed border-sky-400 rounded-xl flex items-center justify-center text-2xl sm:text-3xl"></div>
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 bg-white border-2 border-dashed border-sky-400 rounded-xl flex items-center justify-center text-2xl sm:text-3xl"></div>
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 bg-white border-2 border-dashed border-sky-400 rounded-xl flex items-center justify-center text-2xl sm:text-3xl"></div>
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 bg-white border-2 border-dashed border-sky-400 rounded-xl flex items-center justify-center text-2xl sm:text-3xl"></div>
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 bg-white border-2 border-dashed border-sky-400 rounded-xl flex items-center justify-center text-2xl sm:text-3xl"></div>
+                </div>
+
+                <!-- 絵文字パレット（16種類） -->
+                <div id="spell-palette" class="grid grid-cols-8 gap-1.5 w-full mt-1">
+                    <!-- JSで生成 -->
+                </div>
+
+                <!-- けす / ふっかつ ボタン -->
+                <div class="grid grid-cols-3 gap-2 w-full mt-1">
+                    <button id="btn-spell-clear" class="pop-btn col-span-1 bg-rose-100 hover:bg-rose-200 text-rose-700 font-black py-2 rounded-xl border-2 border-rose-300 shadow-[0_3px_0_#fda4af] text-sm sm:text-base">
+                        1こ けす
+                    </button>
+                    <button id="btn-spell-load" class="pop-btn col-span-2 bg-emerald-500 hover:bg-emerald-600 text-white font-black py-2 rounded-xl border-2 border-emerald-300 shadow-[0_3px_0_#047857] text-base sm:text-lg">
+                        ✨ ふっかつする！ ✨
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -699,6 +761,10 @@
         const elBtnResultClose = document.getElementById('btn-result-close');
         const elDexModal = document.getElementById('dex-modal');
         const elDexGrid = document.getElementById('dex-grid');
+        const elSpellModal = document.getElementById('spell-modal');
+        const elCurrentSpellDisplay = document.getElementById('current-spell-display');
+        const elSpellInputSlots = document.getElementById('spell-input-slots');
+        const elSpellPalette = document.getElementById('spell-palette');
         const elToast = document.getElementById('toast');
 
         let toastTimer = null;
@@ -1148,6 +1214,146 @@
         }
 
         /* =========================================================
+           10.5 えの ふっかつのじゅもん（5つの絵文字でセーブ＆ロード）
+           ========================================================= */
+        // 16種類の見分けやすい絵文字（1つ = 4ビット、5つ = 20ビットの情報量）
+        const SPELL_EMOJIS = [
+            '🍎', '🍌', '🍇', '🍓',
+            '🐶', '🐱', '🐰', '🐼',
+            '⭐', '🌈', '🌻', '🍀',
+            '🚗', '🎈', '👑', '💎'
+        ];
+        let spellInput = [];
+
+        // 現在の状態を5つの絵文字に変換
+        // 構成(計20bit):
+        //  [0..6] お金(10えん単位: 0〜127 → 0〜1270えん) 7bit
+        //  [7..9] 牧場Lv(1〜5) 3bit
+        //  [10..13] たまごの数(0〜9) 4bit
+        //  [14..17] ずかん発見数(0〜10) 4bit
+        //  [18..19] チェックサム(入力ミス防止) 2bit
+        function encodeSpell() {
+            const coins10 = Math.min(127, Math.floor(state.coins / 10));
+            const lv = Math.max(0, Math.min(7, state.farmLevel));
+            const eggCount = Math.min(9, state.eggs.length);
+            const dexCount = Math.min(10, Object.keys(state.dex).length);
+
+            const checksum = (coins10 + lv * 3 + eggCount * 5 + dexCount * 7) & 0x3;
+
+            const packed =
+                ((coins10 & 0x7f) << 13) |
+                ((lv & 0x07) << 10) |
+                ((eggCount & 0x0f) << 6) |
+                ((dexCount & 0x0f) << 2) |
+                (checksum & 0x03);
+
+            const emojis = [];
+            for (let i = 4; i >= 0; i--) {
+                const idx = (packed >> (i * 4)) & 0x0f;
+                emojis.push(SPELL_EMOJIS[idx]);
+            }
+            return emojis.join('');
+        }
+
+        // 5つの絵文字から状態を復元
+        function decodeSpell(indices) {
+            if (indices.length !== 5) return { ok: false, msg: 'えを 5こ えらんでね！' };
+
+            let packed = 0;
+            for (let i = 0; i < 5; i++) {
+                packed = (packed << 4) | (indices[i] & 0x0f);
+            }
+
+            const coins10 = (packed >> 13) & 0x7f;
+            const lv = (packed >> 10) & 0x07;
+            const eggCount = (packed >> 6) & 0x0f;
+            const dexCount = (packed >> 2) & 0x0f;
+            const checksum = packed & 0x03;
+
+            const expected = (coins10 + lv * 3 + eggCount * 5 + dexCount * 7) & 0x3;
+            if (checksum !== expected || lv < 1 || lv > FARM_LEVELS.length || eggCount > 9 || dexCount > CREATURES.length) {
+                return { ok: false, msg: 'じゅもんが ちがうみたい… もういちど みてみてね！' };
+            }
+
+            return {
+                ok: true,
+                data: {
+                    coins: coins10 * 10,
+                    farmLevel: lv,
+                    eggCount,
+                    dexCount
+                }
+            };
+        }
+
+        function renderSpellPalette() {
+            elSpellPalette.innerHTML = '';
+            SPELL_EMOJIS.forEach((emoji, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'pop-btn aspect-square bg-white hover:bg-amber-100 border-2 border-sky-200 rounded-xl flex items-center justify-center text-xl sm:text-2xl shadow-[0_2px_0_#bae6fd]';
+                btn.textContent = emoji;
+                btn.addEventListener('click', () => {
+                    if (spellInput.length >= 5) {
+                        showToast('5こ いっぱいだよ！');
+                        return;
+                    }
+                    sfx.click();
+                    spellInput.push(idx);
+                    renderSpellInputSlots();
+                });
+                elSpellPalette.appendChild(btn);
+            });
+        }
+
+        function renderSpellInputSlots() {
+            const slots = elSpellInputSlots.children;
+            for (let i = 0; i < 5; i++) {
+                if (i < spellInput.length) {
+                    slots[i].textContent = SPELL_EMOJIS[spellInput[i]];
+                    slots[i].classList.remove('border-dashed');
+                    slots[i].classList.add('border-sky-500', 'bg-sky-100');
+                } else {
+                    slots[i].textContent = '';
+                    slots[i].classList.add('border-dashed');
+                    slots[i].classList.remove('border-sky-500', 'bg-sky-100');
+                }
+            }
+        }
+
+        function applyRestoredData(data) {
+            state.coins = data.coins;
+            state.farmLevel = data.farmLevel;
+
+            // たまごを復元
+            state.eggs = [];
+            for (let i = 0; i < data.eggCount; i++) {
+                const tier = i % 5 === 4 ? 'rare' : (i % 2 === 1 ? 'medium' : 'small');
+                state.eggs.push({ id: nextId++, tier });
+            }
+
+            // ずかんと牧場の生き物を復元
+            state.dex = {};
+            state.creatures = [];
+            for (let i = 0; i < data.dexCount; i++) {
+                const c = CREATURES[i];
+                if (!c) continue;
+                state.dex[c.id] = 1;
+                state.creatures.push({
+                    id: nextId++,
+                    creatureId: c.id,
+                    x: 8 + Math.random() * 80,
+                    y: 40 + Math.random() * 40
+                });
+            }
+
+            updateHeaderStats();
+            renderFarmBackground();
+            renderFarmCreatures();
+            renderEggTray();
+        }
+
+        /* =========================================================
            11. イベントリスナー設定
            ========================================================= */
         // 長押し・右クリック・テキスト選択・ドラッグによるコンテキストメニューを完全防止
@@ -1208,6 +1414,42 @@
             sfx.click();
             elDexModal.classList.add('hidden');
             elDexModal.classList.remove('flex');
+        });
+
+        document.getElementById('btn-open-spell').addEventListener('click', () => {
+            sfx.click();
+            elCurrentSpellDisplay.textContent = encodeSpell();
+            spellInput = [];
+            renderSpellPalette();
+            renderSpellInputSlots();
+            elSpellModal.classList.remove('hidden');
+            elSpellModal.classList.add('flex');
+        });
+
+        document.getElementById('btn-close-spell').addEventListener('click', () => {
+            sfx.click();
+            elSpellModal.classList.add('hidden');
+            elSpellModal.classList.remove('flex');
+        });
+
+        document.getElementById('btn-spell-clear').addEventListener('click', () => {
+            sfx.click();
+            spellInput.pop();
+            renderSpellInputSlots();
+        });
+
+        document.getElementById('btn-spell-load').addEventListener('click', () => {
+            const res = decodeSpell(spellInput);
+            if (!res.ok) {
+                sfx.wrong();
+                showToast(res.msg);
+                return;
+            }
+            sfx.expand();
+            applyRestoredData(res.data);
+            elSpellModal.classList.add('hidden');
+            elSpellModal.classList.remove('flex');
+            showToast('✨ じゅもんで ふっかつしたよ！');
         });
 
         document.getElementById('btn-sound').addEventListener('click', () => {
